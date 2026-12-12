@@ -1,0 +1,4 @@
+<Bindings>
+    <Binding name="VOIDLFG_TOGGLE" header="VOIDLFG" category="ADDONS">if VoidLFGF_Toggle then VoidLFGF_Toggle() end</Binding>
+    <Binding name="CLICK VoidLFGSearchBtn:LeftButton" category="ADDONS"/>
+</Bindings>

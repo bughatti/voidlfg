@@ -1,0 +1,32 @@
+## Interface: 120105, 16001
+## Title: VoidLFG
+## Notes: WoW Forever: one LFG board for chat LFG posts and the Group Finder: where each player is, groups in every language, filters, whisper, invite, and replies kept out of your chat
+## Author: Vede
+## Version: 0.5.0
+## SavedVariables: VoidLFGDB
+## OptionalDeps: VoidScout
+## SavedVariablesPerCharacter: VoidLFGCharDB, VoidHubCharDB
+## DefaultState: enabled
+
+# Embedded VoidLib so users do not need a separate addon download.
+Libs\VoidLib\VoidLib.lua
+Libs\VoidLib\Secrets.lua
+Libs\VoidLib\Logger.lua
+
+# Retail: the Watch Finder scanner (Blizzard's retail Group Finder).
+Compat.lua [ExcludeLoadGameType camelot]
+Logger.lua [ExcludeLoadGameType camelot]
+Core.lua [ExcludeLoadGameType camelot]
+WatchProfiles.lua [ExcludeLoadGameType camelot]
+WatchFinderPanel.lua [ExcludeLoadGameType camelot]
+
+# WoW Forever: the LFG board (chat LFG posts + the vanilla-style Group Finder in one list).
+VoidMove.lua
+Forever\Data.lua [AllowLoadGameType camelot]
+Forever\Parse.lua [AllowLoadGameType camelot]
+Forever\Board.lua [AllowLoadGameType camelot]
+Forever\ListMe.lua [AllowLoadGameType camelot]
+Forever\Replies.lua [AllowLoadGameType camelot]
+
+VoidHubBundle.lua
+Libs\VoidHub\VoidHub.xml
