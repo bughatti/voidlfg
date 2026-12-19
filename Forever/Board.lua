@@ -215,8 +215,9 @@ local function learnActivity(aid, cat)
         kind = kind or "other"
         -- what the dungeon tree shows and what a Search for just this dungeon asks for
         local d = F.BY_KEY[key]
-        -- "Stratholme (Service Entrance)" -> "Stratholme": one line per dungeon in the tree
-        d.name = d.name or (key:find("^g:") and a.fullName or (a.fullName:gsub("%s*%b()", "")))
+        -- a wing keeps its own name ("Dire Maul (East)", "Stratholme (Service Gate)"); brackets go only from a
+        -- dungeon we know as one piece
+        d.name = d.name or ((key:find("^g:") or F.PARENT[key]) and a.fullName or (a.fullName:gsub("%s*%b()", "")))
         d.cat = d.cat or cat
         d.kind = d.kind or kind
         d.acts = d.acts or {}
@@ -243,9 +244,25 @@ function B.LoadActivities()
     end
 end
 
+-- levels of a dungeon, or the span of a parent's wings
+local function levelsOf(key)
+    local L = key and F.levels[key]
+    if L then return L end
+    local lo, hi
+    for k, p in pairs(F.PARENT) do
+        local c = (p == key) and F.levels[k]
+        if c then lo = math.min(lo or 999, c.min); hi = math.max(hi or 0, c.max) end
+    end
+    return lo and { min = lo, max = hi } or nil
+end
+
+-- does a post's dungeon belong under a picked one: the same, a wing of it, or a post that names the dungeon without
+-- saying which wing ("LFM strat" under either gate)
+local function keyHits(k, pick) return k == pick or F.PARENT[k] == pick or F.PARENT[pick] == k end
+
 -- "fit" (your level), "hard" (too high for you), "easy" (grey for you), nil = unknown
 function B.Fit(key, me)
-    local L = key and F.levels[key]
+    local L = levelsOf(key)
     if not (L and L.min and L.min < 999) then return nil end
     me = me or UnitLevel("player")
     if me < (L.req or 0) or me < L.min - 3 then return "hard" end
@@ -306,6 +323,12 @@ local function view(e)
     if c then for _, k in ipairs(c.dungeons) do if not seen[k] then seen[k] = true; v.keys[#v.keys + 1] = k end end end
     if f then
         for _, k in ipairs(f.keys or {}) do if not seen[k] then seen[k] = true; v.keys[#v.keys + 1] = k end end
+    end
+    -- "LFM strat" in chat, listed for the service gate: just the service gate
+    for i = #v.keys, 1, -1 do
+        for _, k in ipairs(v.keys) do
+            if F.PARENT[k] == v.keys[i] then table.remove(v.keys, i); break end
+        end
     end
     v.tag = (#v.keys > 0 and tagOf(v.keys[1])) or (f and f.tag) or nil
     for r in pairs((c and c.roles) or {}) do v.roles[r] = true end
@@ -385,6 +408,8 @@ function B.Passes(e, opts, ignoreChip)
     end
     -- one role: players who play it, groups that still need it (the user, 2026-11-19)
     if opts.roleWant and not B.RoleFit(e, v, opts.roleWant) then return false end
+    -- jump / skip runs only (Style menu; B.IsJumpRun is defined further down, called at run time)
+    if opts.jumpOnly and not B.IsJumpRun(e) then return false end
     if not ignoreChip and opts.chip then
         local cid = tonumber(opts.chip:match("^cat:(%d+)$") or "")
         if opts.chip == "other" then
@@ -394,14 +419,14 @@ function B.Passes(e, opts, ignoreChip)
             -- no dungeon ("LFG tank") counts, like under a single dungeon
             local set = B.ListedKeySet and B.ListedKeySet() or {}
             local hit = false
-            for _, k in ipairs(v.keys) do if set[k] or (F.PARENT[k] and set[F.PARENT[k]]) then hit = true end end
+            for _, k in ipairs(v.keys) do for pick in pairs(set) do if keyHits(k, pick) then hit = true end end end
             if not hit and #v.keys == 0 and v.kind == "LFG" and next(v.roles) then hit = true end
             if not hit then return false end
         elseif cid then
             if not B.InCat(e, v, cid) then return false end
         else
             local hit = false
-            for _, k in ipairs(v.keys) do if k == opts.chip or F.PARENT[k] == opts.chip then hit = true end end
+            for _, k in ipairs(v.keys) do if keyHits(k, opts.chip) then hit = true end end
             -- a player who says what they play but names no dungeon ("LFG tank") is up for any:
             -- shown under every dungeon, unless their level is known and too low for it
             if not hit and #v.keys == 0 and v.kind == "LFG" and next(v.roles) then
@@ -596,6 +621,12 @@ function B.AddFinder(id)
         at = time() - (plain(info.age) or 0),
     }
     finderIds[id] = k
+    -- once a session: can this client's addons read a listing's note? (kept as a yes / no for the jump filter's
+    -- help text; no names, no text)
+    if B.notesReadable == nil and B.IsJumpRun then
+        B.IsJumpRun(e)
+        if VoidLFGDB then VoidLFGDB.notesReadable = B.notesReadable end
+    end
     changed(e, isNew)
     return e
 end
@@ -673,7 +704,7 @@ function B.TargetActs(key)
         end
     end
     if #acts == 0 or not cat then return nil end
-    return acts, cat, d.name or d.tag
+    return acts, cat, B.NameOf(key)
 end
 
 -- Groups in every language (2026-12-12; the "more groups" of a viral LFG addon): Blizzard's Forever finder passes no
@@ -792,8 +823,8 @@ B.SyncSecure = function() if C_Timer then C_Timer.After(0, syncSearch) else sync
 ----------------------------------------------------------------------
 -- Board UI (redone 2026-11-18 after the first live look: "this needs to look better, i cant
 -- select mauraden" + "buttons need to be nested"):
---   left  = the dungeon tree. Dungeons / Raids open and close; Scarlet Monastery and Dire Maul
---           hold their wings. Every dungeon the game lists is there, posts or not, with its
+--   left  = the dungeon tree. Dungeons / Raids open and close; Scarlet Monastery, Dire Maul and
+--           Stratholme hold their wings. Every dungeon the game lists is there, posts or not, with its
 --           levels and how many posts it has. Click = show only it (a parent = all its wings).
 --   right = one row per player: name, level, LFM/LFG, the roles wanted as icons, group size,
 --           age; second line the dungeon and their note.
@@ -806,7 +837,7 @@ local ROLE_COORD = {
     heal = { 20 / 64, 39 / 64, 1 / 64, 20 / 64 },
     dps  = { 20 / 64, 39 / 64, 22 / 64, 41 / 64 },
 }
-local PARENT_NAME = { sm = "Scarlet Monastery", diremaul = "Dire Maul" }
+local PARENT_NAME = { sm = "Scarlet Monastery", diremaul = "Dire Maul", strat = "Stratholme" }
 local SIDE_ROWH = 18
 local FIT_RGB = { fit = { 0.25, 1, 0.5 }, hard = { 1, 0.38, 0.38 }, easy = { 0.55, 0.55, 0.55 } }
 
@@ -829,28 +860,16 @@ function B.PlayerInfo(short)
     if e then return e.class, e.level end
 end
 
--- full name for the tree / rows ("Maraudon", wings as "Graveyard" under their parent)
+-- full name for the tree / rows ("Maraudon"; wings under their parent as "Graveyard", "East", "Service Gate")
 local function nameOf(key, short)
     if key == "listed" then return "your dungeons" end
     if PARENT_NAME[key] then return PARENT_NAME[key] end
     local d = F.BY_KEY[key]
     local n = d and (d.name or d.tag) or tagOf(key)
-    if short and F.PARENT[key] then n = n:gsub("^.-%s+%-%s+", "") end
+    if short and F.PARENT[key] then n = n:match("%((.-)%)%s*$") or n:gsub("^.-%s+%-%s+", "") end
     return n
 end
 B.NameOf = nameOf
-
--- levels of a dungeon, or the span of a parent's wings
-local function levelsOf(key)
-    local L = F.levels[key]
-    if L then return L end
-    local lo, hi
-    for k, p in pairs(F.PARENT) do
-        local c = (p == key) and F.levels[k]
-        if c then lo = math.min(lo or 999, c.min); hi = math.max(hi or 0, c.max) end
-    end
-    return lo and { min = lo, max = hi } or nil
-end
 
 local function fitOf(key)
     local L = levelsOf(key)
@@ -897,6 +916,51 @@ local function openWhisper(e, own)
     elseif ChatFrame_OpenChat then ChatFrame_OpenChat(line) end
 end
 B.OpenWhisper = openWhisper
+
+-- A row's tooltip docks beside the board (left of it when there's no room on the right), top-aligned with it,
+-- so it never covers the rows. Returns the side it took ("LEFT" / "RIGHT") for VoidScout's card.
+local function dockTip(owner)
+    GameTooltip:SetOwner(owner, "ANCHOR_NONE")
+    GameTooltip:ClearAllPoints()
+    local s = board:GetEffectiveScale() / UIParent:GetEffectiveScale()
+    if (board:GetRight() or 0) * s + 360 < GetScreenWidth() then
+        GameTooltip:SetPoint("TOPLEFT", board, "TOPRIGHT", 4, 0)
+        return "RIGHT"
+    end
+    GameTooltip:SetPoint("TOPRIGHT", board, "TOPLEFT", -4, 0)
+    return "LEFT"
+end
+-- one wrapped tooltip line holding protected Group Finder text: the line is made with a blank, then its font
+-- string gets the text by SetText (the only thing protected text allows); nothing if it's empty
+local function addProtectedLine(text, r, g, b)
+    if text == nil or (not secret(text) and text == "") then return end
+    GameTooltip:AddLine(" ", r, g, b, true)
+    local fs = _G["GameTooltipTextLeft" .. GameTooltip:NumLines()]
+    if fs and not pcall(fs.SetText, fs, text) then fs:SetText(" ") end
+end
+
+-- "jump" / "skip" runs (the user, 12-17: "we need a filter for anything saying jump or skip"): chat posts are
+-- plain text. A Group Finder title / note is protected text: read in a pcall, and if the game won't let us
+-- (B.notesReadable = false), those listings can't be told apart and the filter keeps only chat posts that say it.
+local JUMP_WORDS = { "jump", "skip" }
+local function saysJump(s)
+    s = s:lower()
+    for _, w in ipairs(JUMP_WORDS) do if s:find(w, 1, true) then return true end end
+    return false
+end
+function B.IsJumpRun(e)
+    if e.chat and e.chat.text and saysJump(e.chat.text) then return true end
+    local f = e.finder
+    if not f then return false end
+    if f.jump == nil then
+        local ok, hit = pcall(function()
+            return saysJump(tostring(f.title or "") .. " " .. tostring(f.comment or ""))
+        end)
+        if B.notesReadable == nil then B.notesReadable = ok and true or false end
+        f.jump = (ok and hit) and true or false
+    end
+    return f.jump
+end
 
 local function setMsg(fs, e)
     if e.chat and (not e.finder or e.chat.at >= e.finder.at) then
@@ -955,7 +1019,6 @@ local sideRows, sideOffset, sideScrolled = {}, 0, false
 local function treeItems(count, other, total)
     local o = db()
     o.closed = o.closed or {}
-    o.open = o.open or {}
     local items = { { kind = "all", label = "All posts", n = total } }
     local function listed(k)
         local d = F.BY_KEY[k]
@@ -993,7 +1056,7 @@ local function treeItems(count, other, total)
             local kids = {}
             for c, p in pairs(F.PARENT) do if p == k and listed(c) then kids[#kids + 1] = c end end
             table.sort(kids, byLevel)
-            local isOpen = o.open[k] or false
+            local isOpen = not o.closed[k]      -- wings show until you close them, like Blizzard's own list
             items[#items + 1] = { kind = "key", key = k, depth = 1, kids = (#kids > 0) and kids or nil, open = isOpen }
             if #kids > 0 and isOpen then
                 for _, c in ipairs(kids) do items[#items + 1] = { kind = "key", key = c, depth = 2 } end
@@ -1046,10 +1109,10 @@ local function sideRow(i)
             o.chip = (o.chip ~= "other") and "other" or nil
         else
             if it.kids and x < 18 + (it.depth or 0) * 12 then
-                o.open[it.key] = not o.open[it.key] or nil          -- the arrow: open / close
+                o.closed[it.key] = not o.closed[it.key] or nil      -- the arrow: open / close
             else
                 o.chip = (o.chip ~= it.key) and it.key or nil
-                if it.kids and o.chip then o.open[it.key] = true end -- picking a parent shows its wings
+                if it.kids and o.chip then o.closed[it.key] = nil end -- picking a parent shows its wings
             end
         end
         board.offset = 0
@@ -1203,7 +1266,9 @@ local function makeRow(i)
     r:SetScript("OnEnter", function(self)
         local e = self.e; if not e then return end
         local v = view(e)
-        GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+        -- beside the board, never over its rows (the user, 12-17: the tooltip covered three posts and their
+        -- Whisper buttons)
+        local side = dockTip(self)
         GameTooltip:AddLine(("|c%s%s|r%s"):format(classColor(e.class), e.name, e.level and ("  level " .. e.level) or ""))
         if e.chat then
             GameTooltip:AddLine(e.chat.text, 1, 1, 1, true)
@@ -1213,6 +1278,10 @@ local function makeRow(i)
             local f = e.finder
             local size = (f.members and f.members > 1) and ("  (" .. f.members .. ((f.maxPlayers or 0) > 0 and ("/" .. f.maxPlayers) or "") .. ")") or "  (solo)"
             GameTooltip:AddLine("Group Finder: " .. (f.tag or "?") .. size, 0.5, 0.8, 1)
+            -- the listing's title and note in full (the user, 12-17: "when i hover over i cant see notes at all";
+            -- the row cuts them off). Protected text: shown, never read
+            addProtectedLine(f.title, 1, 0.82, 0)
+            addProtectedLine(f.comment, 1, 1, 1)
         end
         if e.area then
             if B.InMyZone(e.area) then GameTooltip:AddLine("In " .. e.area .. " (your zone)", 0.25, 1, 0.5)
@@ -1231,8 +1300,8 @@ local function makeRow(i)
         end
         GameTooltip:AddLine("Click: whisper with your ready line. Right-click: whisper your own words. You press Enter.", 0.4, 1, 0.4, true)
         GameTooltip:Show()
-        -- the leader's view: their VoidScout card beside the board (like hovering an applicant on retail)
-        if VoidScout and VoidScout.ForeverCard then VoidScout.ForeverCard:ShowFor(e.name, board, "LEFT") end
+        -- the leader's view: their VoidScout card beside the tooltip, on the side away from the board
+        if VoidScout and VoidScout.ForeverCard then VoidScout.ForeverCard:ShowFor(e.name, GameTooltip, side) end
     end)
     r:SetScript("OnLeave", function()
         GameTooltip:Hide()
@@ -1365,6 +1434,8 @@ local function refresh()
                 count[k] = (count[k] or 0) + 1
                 local p = F.PARENT[k]
                 if p and not seenP[p] then seenP[p] = true; count[p] = (count[p] or 0) + 1 end
+                -- no wing named: it shows under each wing, so it counts there too
+                for c, cp in pairs(F.PARENT) do if cp == k then count[c] = (count[c] or 0) + 1 end end
             end
             local seenC = {}
             local function addC(id)
@@ -1383,7 +1454,11 @@ local function refresh()
         if e then fillRow(board.rows[i], e) else board.rows[i]:Hide(); board.rows[i].e = nil end
     end
     if #list == 0 then
-        if o.roleWant then
+        if o.jumpOnly then
+            board.empty:SetText(B.notesReadable == false
+                and "No jump or skip runs in LFG chat right now.\nThe game keeps Group Finder notes from addons: untick \"Jump / skip runs only\" to see those."
+                or "No posts that say \"jump\" or \"skip\" right now.\nUntick \"Jump / skip runs only\" (bottom left) to see them all.")
+        elseif o.roleWant then
             local who = ({ tank = "tanks", heal = "healers", dps = "DPS" })[o.roleWant]
             board.empty:SetText(("No %s%s right now.\nTick Alert to hear when one shows up, even while you quest."):format(who,
                 (o.chip and o.chip ~= "other") and (" for " .. nameOf(o.chip)) or ""))
@@ -1418,8 +1493,11 @@ local function refresh()
     board.roleWant:SetOn(rw ~= nil)
     local canAlert = picked or rw ~= nil
     board.alert:SetEnabled(canAlert)
-    board.alertText:SetText((picked and rw and ("Alert: %s %s"):format(nameOf(o.chip), plural[rw]))
-        or (picked and ("Alert me for " .. nameOf(o.chip))) or (rw and ("Alert me for " .. plural[rw]))
+    -- one line: a long name goes by its short one ("Strat Service"; the button beside it has it in full)
+    local short = picked and nameOf(o.chip)
+    if short and #short > 13 then short = tagOf(o.chip) end
+    board.alertText:SetText((picked and rw and ("Alert: %s %s"):format(short, plural[rw]))
+        or (picked and ("Alert me for " .. short)) or (rw and ("Alert me for " .. plural[rw]))
         or "Alert (pick a dungeon or role)")
     board.alertText:SetTextColor(canAlert and 1 or 0.5, canAlert and 1 or 0.5, canAlert and 1 or 0.5)
     local st = {}
@@ -1427,6 +1505,7 @@ local function refresh()
     if o.styles and o.styles[0] then st[#st + 1] = "no style" end
     board.style:SetLabel(#st == 0 and "Style: any" or (#st == 1 and ("Style: " .. st[1]) or ("Style: " .. #st .. " picked")))
     board.style:SetOn(#st > 0)
+    if board.jump then board.jump:SetChecked(o.jumpOnly == true) end
 end
 B.Refresh = refresh
 
@@ -1567,9 +1646,26 @@ local function build()
     sideBg:SetColorTexture(1, 1, 1, 0.025)
     local vl = line(board, false); vl:SetPoint("TOPLEFT", SIDE_W + 1, -33); vl:SetPoint("BOTTOMLEFT", SIDE_W + 1, 1)
     board.side = CreateFrame("Frame", nil, board)
-    board.side:SetPoint("TOPLEFT", 6, -38); board.side:SetPoint("BOTTOMRIGHT", board, "BOTTOMLEFT", SIDE_W - 4, 8)
+    -- bottom 38 px: the jump / skip check (the tree fits its rows to the height that's left)
+    board.side:SetPoint("TOPLEFT", 6, -38); board.side:SetPoint("BOTTOMRIGHT", board, "BOTTOMLEFT", SIDE_W - 4, 38)
     board.side:EnableMouseWheel(true)
     board.side:SetScript("OnMouseWheel", function(_, d) sideOffset = math.max(0, sideOffset - d * 3); refresh() end)
+    -- jump / skip runs only (the user, 12-17: "we need a filter for anything saying jump or skip"; a menu entry under
+    -- Style wasn't found: "i dont see a check for jump or skip"), on the board itself, bottom left
+    local sl = line(board, true); sl:SetPoint("BOTTOMLEFT", 1, 38); sl:SetPoint("BOTTOMRIGHT", board, "BOTTOMLEFT", SIDE_W, 38)
+    board.jump = check(board, "Jump / skip runs only", function() return db().jumpOnly == true end,
+        function(v) db().jumpOnly = v or nil end)
+    board.jump:SetPoint("BOTTOMLEFT", 10, 9)
+    board.jump:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText("Jump / skip runs only", 1, 1, 1)
+        GameTooltip:AddLine("Only posts that say \"jump\" or \"skip\": Scholomance helm runs, Dire Maul jump runs...", 0.8, 0.8, 0.8, true)
+        if B.notesReadable == false then
+            GameTooltip:AddLine("The game keeps Group Finder notes from addons, so this finds the groups that say it in chat.", 1, 0.5, 0.25, true)
+        end
+        GameTooltip:Show()
+    end)
+    board.jump:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
     -- right: filters
     board.modes = {}
@@ -1587,12 +1683,12 @@ local function build()
         prev = b
     end
     local c1 = check(board, "Fits my level", function() return db().fitLevel end, function(v) db().fitLevel = v end)
-    c1:SetPoint("LEFT", prev, "RIGHT", 14, 0)
+    c1:SetPoint("LEFT", prev, "RIGHT", 8, 0)
     local c2 = check(board, "Needs my role", function() return db().wantRole end, function(v) db().wantRole = v end)
     board.roleCheck = c2
-    c2:SetPoint("LEFT", c1.text, "RIGHT", 12, 0)
+    c2:SetPoint("LEFT", c1.text, "RIGHT", 6, 0)
     local c3 = check(board, "All languages", function() return db().allLang ~= false end, function(v) db().allLang = v end)
-    c3:SetPoint("LEFT", c2.text, "RIGHT", 12, 0)
+    c3:SetPoint("LEFT", c2.text, "RIGHT", 6, 0)
     tip(c3, { "All languages", "Search also finds groups listed in other languages (German, French, Spanish...). The game's own Group Finder shows only your language.",
         "Takes effect at your next Search." })
     board.role = flatButton(board, 92, 20, "I play: DPS")
@@ -1614,7 +1710,8 @@ local function build()
 
     -- bottom bar: [what Refresh looks in] ... [Alert]
     local bl = line(board, true); bl:SetPoint("BOTTOMLEFT", SIDE_W + 2, 38); bl:SetPoint("BOTTOMRIGHT", -1, 38)
-    board.cat = flatButton(board, 150, 22, "In: Dungeons")
+    board.cat = flatButton(board, 196, 22, "In: Dungeons")   -- fits "Only Scarlet Monastery - Cathedral"
+    board.cat.t:SetWidth(188); board.cat.t:SetWordWrap(false)
     -- the Refresh slot (the secure round-arrow button is laid over it), bottom left
     board.slot = CreateFrame("Frame", nil, board)
     board.slot:SetSize(22, 22); board.slot:SetPoint("BOTTOMLEFT", SIDE_W + 10, 9)
@@ -1634,7 +1731,7 @@ local function build()
         "Nothing picked: a whole Group Finder category -- click to switch." })
     -- play style filter (the user, 2026-11-18: "be able to only select relaxed, or competitive and
     -- so farth to only see those ones"): a menu of tick boxes; nothing ticked = all
-    board.style = flatButton(board, 120, 22, "Style: any")
+    board.style = flatButton(board, 104, 22, "Style: any")
     board.style:SetPoint("LEFT", board.cat, "RIGHT", 6, 0)
     board.style:SetScript("OnClick", function(self)
         local o = db()
@@ -1653,7 +1750,7 @@ local function build()
     end)
     tip(board.style, { "Play style", "Show only groups with the styles you tick (Relaxed, Competitive...). Nothing ticked = all." })
     -- one role (the user, 2026-11-19: "really hard to find a tank, can we add a filter in the players")
-    board.roleWant = flatButton(board, 84, 22, "Role: any")
+    board.roleWant = flatButton(board, 72, 22, "Role: any")
     board.roleWant:SetPoint("LEFT", board.style, "RIGHT", 6, 0)
     board.roleWant:SetScript("OnClick", function()
         local o = db()
@@ -1675,9 +1772,9 @@ local function build()
         tip(board.myScore, { "My score", "Your VoidScout card: score, Commitment, each part, item level, and what to work on." })
     end
     board.alert = CreateFrame("CheckButton", nil, board, "UICheckButtonTemplate")
-    board.alert:SetSize(22, 22); board.alert:SetPoint("BOTTOMRIGHT", -170, 9)
+    board.alert:SetSize(22, 22); board.alert:SetPoint("BOTTOMRIGHT", -152, 9)
     board.alertText = board:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    board.alertText:SetPoint("LEFT", board.alert, "RIGHT", 0, 0); board.alertText:SetWidth(150); board.alertText:SetJustifyH("LEFT")
+    board.alertText:SetPoint("LEFT", board.alert, "RIGHT", 0, 0); board.alertText:SetWidth(147); board.alertText:SetJustifyH("LEFT")
     board.alert:SetChecked(db().alert)
     board.alert:SetScript("OnClick", function(self) db().alert = self:GetChecked() and true or false end)
     tip(board.alert, { "Alert", "A sound, a chat line (click the name to whisper) and a line on screen when a new post that fits your picks shows up (a dungeon on the left and/or a Role), even with this window closed.",
@@ -1702,6 +1799,7 @@ local function build()
     end)
     for _, fn in ipairs(B.onBuild) do fn(board) end
     if myScore then
+        title:SetText("|cff00c7ffVoidLFG|r")      -- one more button up here: the counts need the room
         local left = rawget(board, "replies") or rawget(board, "listme") or board.wtext
         myScore:ClearAllPoints(); myScore:SetPoint("RIGHT", left, "LEFT", -6, 0)
         board.status:ClearAllPoints(); board.status:SetPoint("RIGHT", myScore, "LEFT", -10, 0)

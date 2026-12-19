@@ -35,7 +35,12 @@ F.DUNGEONS = {
     { "dmw",    "DM West","dungeon", { "dire maul", "west" },           { "dmw", "dm west", "dm w", "dire maul west", "dmwest" } },
     { "dmn",    "DM North","dungeon",{ "dire maul", "north" },          { "dmn", "dm north", "dm n", "dire maul north", "dmnorth", "dmt", "tribute", "dm tribute" } },
     { "diremaul","Dire Maul","dungeon",{ "dire maul" },                 { "dire maul", "diremaul" } },
-    { "strat",  "Strat",  "dungeon", { "stratholme" },                  { "strat", "strath", "stratholme", "strat live", "strat ud", "strat dead", "baron run" } },
+    -- the Group Finder's two gates (GroupFinderActivity 816 / 1603, read 12-19): main = the living side, service = the
+    -- undead side. "Live" names the side, not the gate: live runs also go in by the service gate (the user, 12-19: "you
+    -- can get to live from service and do 20 min willey runs"), so "strat live" is Stratholme, either gate.
+    { "stratmain", "Strat Main", "dungeon", { "stratholme", "main" },   { "strat main", "strat main gate", "stratholme main", "stratholme main gate" } },
+    { "stratud", "Strat Service", "dungeon", { "stratholme", "service" }, { "strat service", "strat service gate", "strat service entrance", "stratholme service", "stratholme service gate", "strat ud", "strath ud", "stratholme ud", "strat dead", "stratholme dead", "ud strat", "undead strat", "dead strat", "strat baron", "baron run" } },
+    { "strat",  "Strat",  "dungeon", { "stratholme" },                  { "strat", "strath", "stratholme", "strat live", "strath live", "stratholme live", "live strat" } },
     { "scholo", "Scholo", "dungeon", { "scholomance" },                 { "scholo", "scholomance", "scholo" } },
     { "mc",     "MC",     "raid",    { "molten core" },                 { "mc", "molten core" } },
     { "ony",    "Ony",    "raid",    { "onyxia" },                      { "ony", "onyxia", "onyxia's lair" } },
@@ -65,7 +70,16 @@ for i, d in ipairs(F.DUNGEONS) do
 end
 
 -- A specific wing beats its generic parent in the same post ("sm gy" -> SM GY, not SM too).
-F.PARENT = { smgy = "sm", smlib = "sm", smarm = "sm", smcath = "sm", dme = "diremaul", dmw = "diremaul", dmn = "diremaul" }
+F.PARENT = { smgy = "sm", smlib = "sm", smarm = "sm", smcath = "sm", dme = "diremaul", dmw = "diremaul", dmn = "diremaul",
+             stratmain = "strat", stratud = "strat" }
+
+-- The other half of a list: "strat live/ud", "dm e/w/n", "strat undead". These words only count right after that
+-- dungeon was named.
+F.SIDE = {
+    strat = { live = "strat", living = "strat", main = "stratmain", ud = "stratud", undead = "stratud",
+              dead = "stratud", service = "stratud" },
+    diremaul = { e = "dme", east = "dme", w = "dmw", west = "dmw", n = "dmn", north = "dmn", tribute = "dmn" },
+}
 
 F.ROLE_WORDS = {
     tank = "tank", tanks = "tank", mt = "tank", ot = "tank",

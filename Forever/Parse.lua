@@ -13,6 +13,10 @@ local function clean(s)
     s = s:gsub("|H.-|h%[?(.-)%]?|h", "%1")
     s = s:gsub("|T.-|t", " "):gsub("|A.-|a", " ")
     s = s:lower()
+    -- "dm w/ healer" is "with", not Dire Maul West ("e/w/n" and "e/ w/ n" stay)
+    s = (" " .. s):gsub("(%s)w/%s*(%w+)", function(sp, word)
+        if word ~= "n" and word ~= "e" and word ~= "north" and word ~= "east" then return sp .. "with " .. word end
+    end)
     s = s:gsub("'", "")                         -- zul'farrak -> zulfarrak
     s = s:gsub("[^%w%+]+", " ")
     return s
@@ -38,6 +42,7 @@ function F.Parse(text)
     local roles, classes, found, seen = {}, {}, {}, {}
     local lfAt = {}   -- word positions right after an LFG word, where weak aliases count
     local listAt = {} -- positions right after a dungeon ("armory or lib"), where they count too
+    local lastKey     -- the dungeon named last, a repeat included
     local LISTWORD = { ["or"] = true, ["and"] = true, ["then"] = true, ["+"] = true }
 
     local i = 1
@@ -89,12 +94,25 @@ function F.Parse(text)
             roles.tank, roles.heal, roles.dps = true, true, true
         end
 
+        -- the other half of a list ("strat live/ud", "dm e/w"): right after that dungeon only. "strat undead
+        -- priest" is what the player is, not the side.
+        local last = listAt[i] and lastKey
+        local side = last and F.SIDE[F.PARENT[last] or last]
+        local sk = side and side[t]
+        if sk and not (t == "undead" and F.CLASS_WORDS[nxt or ""]) then
+            if not seen[sk] then seen[sk] = true; found[#found + 1] = sk end
+            lastKey = sk
+            listAt[i + 1] = true
+            if LISTWORD[nxt or ""] then listAt[i + 2] = true end
+        end
+
         -- dungeon aliases: the longest phrase starting here wins
         for len = math.min(F.MAXWORDS, #w - i + 1), 1, -1 do
             local phrase = table.concat(w, " ", i, i + len - 1)
             local key = F.ALIAS[phrase]
             if key and (len > 1 or not F.WEAK[phrase] or lfAt[i] or lfAt[i - 1] or listAt[i]) then
                 if not seen[key] then seen[key] = true; found[#found + 1] = key end
+                lastKey = key
                 listAt[i + len] = true
                 if LISTWORD[w[i + len] or ""] then listAt[i + len + 1] = true end
                 i = i + len - 1
@@ -110,6 +128,17 @@ function F.Parse(text)
 
     -- "dm" followed by a Dire Maul wing already became that wing; "dm" alone stays Deadmines.
     -- A wing in the post drops its generic parent ("sm gy" is not also "SM").
+    -- "strat live/ud" without a gate: the live half can go in by either one, so no gate is picked
+    if seen.stratud then
+        local said = {}
+        -- ("main tank" names a role, not the gate)
+        for j, t in ipairs(w) do if not (t == "main" and F.ROLE_WORDS[w[j + 1] or ""]) then said[t] = true end end
+        if (said.live or said.living) and not (said.main or said.service) then
+            for j = #found, 1, -1 do
+                if found[j] == "strat" then table.remove(found, j) elseif found[j] == "stratud" then found[j] = "strat" end
+            end
+        end
+    end
     local out = {}
     local wing = {}
     for _, k in ipairs(found) do if F.PARENT[k] then wing[F.PARENT[k]] = true end end

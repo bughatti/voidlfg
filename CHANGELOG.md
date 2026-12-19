@@ -1,5 +1,13 @@
 # VoidLFG Changelog
 
+## 0.6.0 — 2026-12-19
+- **Dire Maul and Stratholme split up, like in Blizzard's Group Finder:** Dire Maul East, West and North, and Stratholme Main Gate and Service Gate are separate lines in the dungeon tree and in List me. Chat posts are sorted too ("strat ud", "dm e/w"). A post that only says "strat" or "strat live" shows under both gates, since live runs go in by either one.
+- **Long dungeon names fit** in the buttons at the bottom of the board.
+- **Wings start open** in the dungeon tree; the arrow closes them and they stay closed.
+- **The group's whole note when you hover it.** Hovering a Group Finder row now shows its title and note in full; the row cuts long notes off.
+- **The hover box sits beside the board,** not on top of the other posts and their Whisper buttons.
+- **Jump / skip runs only:** a new check at the bottom left of the board shows only posts that say "jump" or "skip" (Scholomance helm runs, Dire Maul jump runs...).
+
 ## 0.5.0 — 2026-12-12
 First public version (WoW Forever).
 - **Where they are:** each Group Finder row shows the zone the player is in (green when it's yours), so you don't invite someone across the world for your dungeon.

@@ -13,9 +13,10 @@ On WoW Forever, groups are posted in two places that never meet: LFG / General /
 ### One board for chat and the Group Finder
 - **Chat posts:** LookingForGroup, General, Trade, guild chat, yells and any custom channel you have in a chat window. "LFM ZF need heals", "33 rogue LFG SM armory or lib" and the usual short names are read for the dungeon, the roles and how many are needed. Sales, boosts and summons are left out
 - **The Group Finder:** every search (VoidLFG's or Blizzard's) lands on the board with the leader's level, class and roles
+- **The whole note on hover:** a Group Finder row cuts long notes off; hover it to read the title and note in full
 - **One row per player:** someone who posts in chat and lists in the Group Finder shows once, with the newest of the two
 - **Groups or players:** Groups (you join them), Players (you invite them), or both
-- **The dungeon tree** on the left, with each dungeon's levels: pick one (or a whole wing set like Scarlet Monastery) and the board and Search follow it
+- **The dungeon tree** on the left, with each dungeon's levels: pick one, a single wing (Dire Maul East, Stratholme's service gate) or a whole set like Scarlet Monastery, and the board and Search follow it
 
 ### Where they are
 - **Each Group Finder row shows the zone the player is in**, so you don't invite someone in Desolace for a run in Tirisfal. Their zone is in green when it's yours
@@ -28,6 +29,7 @@ On WoW Forever, groups are posted in two places that never meet: LFG / General /
 - **Fits my level:** only dungeons the game suggests for your level
 - **Needs my role:** groups that still need what you play (Tank / Healer / DPS), and only players who can fill a role your group misses while you build one
 - **Role:** players who play a role. A warrior, paladin or druid who named no role counts as a maybe (faded icon): worth a whisper
+- **Jump / skip runs only:** posts that say "jump" or "skip" (Scholomance helm runs, Dire Maul jump runs)
 - **Play style:** Learning, Relaxed, Competitive, Expert (tick what you want)
 - **Alert:** a sound and a line on screen when a new post for your dungeon or role shows up, even with the board closed. Quiet once your group has the role or is full
 

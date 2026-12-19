@@ -94,6 +94,8 @@ B.ListCat = curCat
 local function ticked()
     local c = cdb()
     c.listKeys = c.listKeys or {}
+    -- Stratholme was one tick for both gates before 12-19
+    if c.listKeys.strat then c.listKeys.strat = nil; c.listKeys.stratmain = true; c.listKeys.stratud = true end
     return c.listKeys
 end
 
