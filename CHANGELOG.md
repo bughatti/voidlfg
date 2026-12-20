@@ -1,5 +1,9 @@
 # VoidLFG Changelog
 
+## 0.6.1 — 2026-12-20
+- **Shift-click a quest or an item into your LFG chat line.** From the map, VoidQuest or your bags, while you're typing in List me's chat line.
+- **The listing's note says what to type.** The game lets only you type in that note, so a link can't go in there. Shift-click a quest while you're in it and List me shows the name to type. VoidQuest's "List in Group Finder" button opens it with the quest's zone already ticked.
+
 ## 0.6.0 — 2026-12-19
 - **Dire Maul and Stratholme split up, like in Blizzard's Group Finder:** Dire Maul East, West and North, and Stratholme Main Gate and Service Gate are separate lines in the dungeon tree and in List me. Chat posts are sorted too ("strat ud", "dm e/w"). A post that only says "strat" or "strat live" shows under both gates, since live runs go in by either one.
 - **Long dungeon names fit** in the buttons at the bottom of the board.

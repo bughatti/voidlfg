@@ -629,6 +629,9 @@ local function build(board)
     end
     panel.listSlot = slot(110, 12)
     panel.unlistSlot = slot(90, 128)
+    panel.noteHint = panel:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")   -- (the Write note button's place)
+    panel.noteHint:SetPoint("LEFT", panel.unlistSlot, "RIGHT", 8, 0); panel.noteHint:SetPoint("RIGHT", panel, "RIGHT", -12, 0)
+    panel.noteHint:SetJustifyH("LEFT"); panel.noteHint:SetWordWrap(false); panel.noteHint:Hide()
     panel.noteSlot = slot(100, 224)
     -- where Blizzard's own note box sits while this panel is open (takeNote)
     panel.noteHolder = CreateFrame("Frame", nil, panel)
@@ -649,7 +652,8 @@ local function build(board)
     panel.posted = panel:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
     panel.posted:SetPoint("LEFT", ct, "RIGHT", 12, 0)
     local eb = CreateFrame("EditBox", nil, panel, "InputBoxTemplate")
-    eb:SetAutoFocus(false); eb:SetMaxLetters(220); eb:SetHeight(20)
+    eb:SetAutoFocus(false); eb:SetMaxLetters(255); eb:SetHeight(20)
+    eb.voidTakesLinks = true   -- see onInsertLink (VoidQuest's quest lines look for it)
     eb:SetPoint("TOPLEFT", 18, y - 78); eb:SetPoint("RIGHT", -14, 0)
     eb:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
     eb:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
@@ -699,7 +703,7 @@ local function build(board)
         B.RefreshListMe()
         B.SyncSecure()
     end)
-    panel:SetScript("OnHide", function() B.GiveNote(); B.SyncSecure() end)
+    panel:SetScript("OnHide", function() B.GiveNote(); B.NoteHint(nil); B.SyncSecure() end)
     B.RegisterOverlay(panel)
 
     B.AddSecure(listBtn, function() return panel.listSlot end, function() return board:IsShown() and panel:IsShown() end)
@@ -707,6 +711,72 @@ local function build(board)
     B.AddSecure(noteBtn, function() return panel.noteSlot end,
         function() return board:IsShown() and panel:IsShown() and not B.NoteInPanel() end)
     return panel
+end
+
+-- A link shift-clicked anywhere (a quest on the map or in VoidQuest, an item) goes into our chat line when you're
+-- typing there (the user, 2026-12-20). The game's InsertLink only knows its own chat boxes. The listing's note is
+-- Blizzard's locked box: no addon can write in it, so say what to type instead of doing nothing.
+local lastHint = 0
+local function onInsertLink(text)
+    if not (panel and panel:IsShown()) or type(text) ~= "string" or secret(text) then return end
+    if panel.eb:HasFocus() then
+        if #(panel.eb:GetText() or "") + #text > 255 then print(TAG .. "no room for that link: a chat line holds 255 characters."); return end
+        panel.eb:Insert(text)
+        local s = panel.eb:GetText()
+        db()[B.ChatKey()] = s
+        B.RefreshListMe()
+        return
+    end
+    local c = noteFrame()
+    if c and c.EditBox:HasFocus() and GetTime() - lastHint > 1 then
+        lastHint = GetTime()
+        local name = text:match("|h%[(.-)%]|h") or text:match("|h(.-)|h") or text
+        B.NoteHint(name)
+        print(TAG .. "the game lets only you type in the listing's note, links can't go in there. Type: |cffffd200" .. name .. "|r")
+    end
+end
+if hooksecurefunc then
+    if ChatFrameUtil and ChatFrameUtil.InsertLink then hooksecurefunc(ChatFrameUtil, "InsertLink", onInsertLink) end
+    if ChatEdit_InsertLink then hooksecurefunc("ChatEdit_InsertLink", onInsertLink) end   -- the old name, a reference of its own
+end
+
+-- what to type in the note, beside the List me button (nil = nothing)
+function B.NoteHint(text)
+    if not panel then return end
+    panel.hint = text
+    panel.noteHint:SetText(text and ("Note to type: |cffffd200" .. text .. "|r") or "")
+    panel.noteHint:SetShown(text ~= nil and B.NoteInPanel())
+end
+
+-- VoidQuest's LFG window ("List in Group Finder"): List me with that zone ticked, the cursor in the note, and the words
+-- to type shown. Already listed: your listing's picks stay as they are.
+function VoidLFGF_ListFor(zone, note)
+    local board = B.Build()
+    if not board:IsShown() then board:Show() end
+    local p = build(board)
+    local key
+    if zone and not B.IsListed() then
+        local want = zone:lower():gsub("^the ", "")
+        for k, d in pairs(F.BY_KEY) do
+            if k:sub(1, 2) == "z:" and d.cat and d.acts and #d.acts > 0 and U.nameOf(k):lower():gsub("^the ", "") == want then key = k; break end
+        end
+        if key then
+            local cat = F.BY_KEY[key].cat
+            cdb().listCat = cat
+            for k in pairs(ticked()) do
+                local d = F.BY_KEY[k]
+                if d and d.cat == cat then ticked()[k] = nil end
+            end
+            ticked()[key] = true
+        else
+            print(TAG .. ("the Group Finder has no entry for %s: pick where to list yourself."):format(zone))
+        end
+    end
+    if p:IsShown() then B.RefreshListMe() else p:Show() end
+    B.NoteHint(note)
+    local c = noteFrame()
+    if c and B.NoteInPanel() then c.EditBox:SetFocus() end
+    return key ~= nil
 end
 
 local function eb_focused(p) return p.eb and p.eb.HasFocus and p.eb:HasFocus() end
