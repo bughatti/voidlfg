@@ -680,7 +680,7 @@ local function SettingsBuild(host)
     if q.MobLoot then guidance[#guidance + 1] = check("Whose loot on mob tooltips", "mobLoot", "A line on a mob's tooltip: yours, your group's (and the loot rule), someone else's, or free. On a corpse: whether you can loot it.") end
     if q.MobAtlas then guidance[#guidance + 1] = check("Record the mobs you see", "mobAtlas", "Keeps every mob you see or kill: name, level, where, and your kills. Stays on your computer. Used to check quest data.") end
     do
-        local g, s = key(q.ForeverQuests and "foreverDensity" or "density")
+        local g, s = key(((select(4, GetBuildInfo()) or 0) < 100000) and "foreverDensity" or "density")   -- (WoW Forever: its own density setting; VoidMap's quest data no longer hangs off VoidQuest, 12-26)
         guidance[#guidance + 1] = { "choice", "Density", { { "min", "Min" }, { "mid", "Mid" }, { "max", "Max" } }, g, s }
     end
     local general = {

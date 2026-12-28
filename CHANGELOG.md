@@ -1,5 +1,11 @@
 # VoidLFG Changelog
 
+## 0.6.2 — 2026-12-28
+
+- **Resize any Void box: hold Ctrl + Alt and roll the mouse wheel over it.** It grows or shrinks around its middle, keeps its size and its spot after a reload, and comes back to the same place when you shrink it again next to the edge of the screen. The plain mouse wheel stays the camera's.
+- Retail: the Watch Finder window resizes and now keeps its spot after a reload; the match popups share one size and stack to fit.
+- **The VoidHub window and its add-on list resize the same way.**
+
 ## 0.6.1 — 2026-12-20
 - **Shift-click a quest or an item into your LFG chat line.** From the map, VoidQuest or your bags, while you're typing in List me's chat line.
 - **The listing's note says what to type.** The game lets only you type in that note, so a link can't go in there. Shift-click a quest while you're in it and List me shows the name to type. VoidQuest's "List in Group Finder" button opens it with the quest's zone already ticked.

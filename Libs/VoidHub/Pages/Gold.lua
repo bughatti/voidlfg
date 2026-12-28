@@ -382,10 +382,14 @@ end
 ns.RegisterPage("VoidBags", {
     available = function() return _G.VoidBags ~= nil and _G.VoidBags.GetConfig ~= nil end,
     sections = {
+        -- the parts (VoidBags 1.11, 12-27: Bags, Auction House, Professions, VoidCraft), the same boxes as its settings box
+        { key = "parts", label = "Parts", build = function(host) return ns.PartsSection(function() return _G.VoidBags end)(host) end,
+          available = function() local v = _G.VoidBags; return v and v.PARTS ~= nil and v.PartState ~= nil end },
         { key = "income", label = "Gold per hour", build = IncomeBuild, available = function() local I = INC(); return I and I.Hub end },
         { key = "bank", label = "Bank and alts", build = BankBuild,
           available = function() local v = _G.VoidBags; return v and v.GetPlayerKey and v.CharacterLabel end },
-        { key = "settings", label = "Settings", build = BagsSettings },
+        { key = "settings", label = "Settings", build = BagsSettings,
+          available = function() local v = _G.VoidBags; return v and v.DoAutoRepair ~= nil and type(VoidBagsDB) == "table" end },   -- (the Bags part runs)
     },
 })
 

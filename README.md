@@ -63,4 +63,4 @@ Nothing about other players is saved: the board and Replies live for your sessio
 
 ---
 
-*Part of the Void addon family. Questions, ideas and bugs: [Discord](https://discord.gg/7ZHmx7zMDh)*
+*Part of the Void addon family by Vede · MIT licensed · [Source & bug reports](https://github.com/bughatti/voidlfg) · [All Void addons](https://www.curseforge.com/members/bughatti/projects) · free M+ & raid player lookups at [voidscout.io](https://voidscout.io) · more at [tinkerline.io](https://tinkerline.io/addons/voidlfg/) · [Discord](https://discord.gg/7ZHmx7zMDh)*

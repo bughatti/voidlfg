@@ -75,6 +75,7 @@ if not _G.__VoidBorderHook2 and hooksecurefunc and NineSliceUtil and NineSliceUt
         end
     end)
 end
+local _, ns = ...   -- ns.MoveSize (VoidMove.lua), for Ctrl + Alt + wheel (12-27)
 local mod = VoidLFG:NewModule("WatchProfiles")
 local P = VoidLFG.palette
 
@@ -101,6 +102,17 @@ local ourSearchStartedAt = nil   -- GetTime() when we captured ownership;
                                  -- are treated as ours.
 local activePopups = {}          -- [resultID] = popupFrame
 local popupPool = {}             -- recycled frame pool
+-- Its slot in the stack, top-right down. The popups share one size (Ctrl + Alt + wheel over any of them, 12-27), so the
+-- step down the screen is its height on screen; offsets are in its own units, hence the / s.
+local function PlacePopup(popup)
+    local slot = 0
+    for i, p in ipairs(popupPool) do
+        if p == popup then slot = i - 1; break end
+    end
+    local s = popup:GetScale()
+    popup:ClearAllPoints()
+    popup:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -20 / s, (-120 - slot * 106 * s) / s)
+end
 local activeAppliedRIDs = {}     -- [resultID] = true, cleared on cancel/decline
 local resultsCache = {}          -- [watchID][resultID] = lastSeenTime; dedup
 
@@ -570,6 +582,17 @@ local function AcquirePopup()
     p:RegisterForDrag("LeftButton")
     p:SetScript("OnDragStart", p.StartMoving)
     p:SetScript("OnDragStop", p.StopMovingOrSizing)
+    -- Ctrl + Alt + mouse wheel resizes it, and every other popup with it (one size, kept), then the stack is laid again
+    if ns.MoveSize then
+        ns.MoveSize(p, { db = function() VoidLFGDB = VoidLFGDB or {} return VoidLFGDB end, key = "watchPopups",
+            onSized = function(self)
+                local s = self:GetScale()
+                for _, o in ipairs(popupPool) do
+                    if o ~= self and math.abs(o:GetScale() - s) > 0.001 then o:SetScale(s) end
+                    if o:IsShown() then PlacePopup(o) end
+                end
+            end })
+    end
     p:SetBackdrop({
         bgFile = "Interface\\Buttons\\WHITE8x8",
         edgeFile = "Interface\\Buttons\\WHITE8x8",
@@ -671,11 +694,7 @@ local function ShowPopupForMatch(resultID, watch)
     -- This avoids overlap when popups are dismissed mid-list and new
     -- matches arrive (previously used "count of other visible" which caused
     -- the new popup to land on top of an existing one).
-    local slot = 0
-    for i, p in ipairs(popupPool) do
-        if p == popup then slot = i - 1; break end
-    end
-    popup:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -20, -120 - slot * 106)
+    PlacePopup(popup)
 
     -- Resolve the dungeon name from activityIDs[1] — CLEAN (from
     -- GetActivityInfoTable), safe to format.

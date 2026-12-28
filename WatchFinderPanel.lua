@@ -20,6 +20,7 @@
 --   Bottom: List of active watches (delete/pause)
 ----------------------------------------------------------------------
 
+local _, ns = ...   -- ns.MoveSize (VoidMove.lua), for Ctrl + Alt + wheel (12-27)
 local mod = VoidLFG:NewModule("WatchFinderPanel")
 local P = VoidLFG.palette
 local ACCENT = "|cff" .. P.accentHex
@@ -806,7 +807,22 @@ function mod:OpenStandalone()
     if not standalone then
         standalone = CreateFrame("Frame", "VoidLFGWatchFinderWindow", UIParent, "BackdropTemplate")
         standalone:SetSize(680, 540)
-        standalone:SetPoint("CENTER")
+        -- its size (Ctrl + Alt + wheel) and its spot are kept (12-27: every box drag + kept); the size goes on first
+        local function saveSpot(s)
+            local pt, _, rel, x, y = s:GetPoint(1)
+            VoidLFGCharDB = VoidLFGCharDB or {}
+            if pt then VoidLFGCharDB.watchFinderPos = { pt, rel, x, y } end
+        end
+        if ns.MoveSize then
+            ns.MoveSize(standalone, { db = function() VoidLFGDB = VoidLFGDB or {} return VoidLFGDB end,
+                key = "watchFinder", onSized = saveSpot })
+        end
+        local wp = VoidLFGCharDB and VoidLFGCharDB.watchFinderPos
+        if type(wp) == "table" and type(wp[1]) == "string" then
+            standalone:SetPoint(wp[1], UIParent, wp[2] or wp[1], tonumber(wp[3]) or 0, tonumber(wp[4]) or 0)
+        else
+            standalone:SetPoint("CENTER")
+        end
         standalone:SetFrameStrata("HIGH")
         standalone:SetBackdrop({
             bgFile = "Interface\\Buttons\\WHITE8X8",
@@ -819,7 +835,11 @@ function mod:OpenStandalone()
         standalone:SetMovable(true)
         standalone:RegisterForDrag("LeftButton")
         standalone:SetScript("OnDragStart", standalone.StartMoving)
-        standalone:SetScript("OnDragStop", standalone.StopMovingOrSizing)
+        standalone:SetScript("OnDragStop", function(s)
+            s:StopMovingOrSizing()
+            if s.SetUserPlaced then s:SetUserPlaced(false) end
+            saveSpot(s)
+        end)
         tinsert(UISpecialFrames, "VoidLFGWatchFinderWindow")
 
         -- Title bar

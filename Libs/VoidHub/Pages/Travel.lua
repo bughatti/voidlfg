@@ -15,6 +15,12 @@ local K = ns.Kit
 -- VoidGPS
 ----------------------------------------------------------------------
 local function GS() local g = _G.VoidGPS; return g and g.SearchModule end
+-- the GPS's saved data: VoidMap's while VoidMap runs the GPS (0.5+), else the old VoidGPS's own (Codex 12-21)
+local function GDB()
+    local M = _G.VoidMap
+    if type(M) == "table" and type(M.partRunning) == "table" and M.partRunning.gps and not M.oldGPS then return _G.VoidMapGPSDB end
+    return _G.VoidGPSDB
+end
 local GP
 
 local function GpsRender()
@@ -69,7 +75,7 @@ local function GpsBuild(host)
         r.sub:SetText(table.concat(bits, " · "))
     end)
     GP.list:SetPoint("TOPLEFT", GP.title, "BOTTOMLEFT", -2, -8); GP.list:SetPoint("BOTTOMRIGHT", -12, 30)
-    GP.hint = K.Text(GP, "GameFontDisableSmall", "Click a result (or Enter for the first): VoidGPS shows the way, along roads, flight paths, boats and zeppelins.")
+    GP.hint = K.Text(GP, "GameFontDisableSmall", "Click a result (or Enter for the first): the GPS shows the way, along roads, flight paths, boats and zeppelins.")
     GP.hint:SetPoint("BOTTOMLEFT", 16, 10)
     GP:SetScript("OnShow", GpsRender)
     return GP
@@ -78,14 +84,14 @@ end
 local function GpsSettings(host)
     local G = _G.VoidGPS
     return K.SettingsPage(host, {
-        { title = "VoidGPS", items = {
-            { "check", "Rare alerts", function() return VoidGPSDB and VoidGPSDB.rareAlerts ~= false end,
+        { title = "GPS", items = {
+            { "check", "Rare alerts", function() local d = GDB(); return d and d.rareAlerts ~= false end,
               function(on) G:SetRareAlerts(on); if GS() and GS().PaintRares then GS():PaintRares() end end,
               "A sound and \"<name> is up!\" when any rare shows on a nameplate, your target or your mouseover." },
             { "check", "Search box on screen", function() local S = GS(); return S and S:Docked() end,
               function(on) local S = GS(); if S then S:SetDocked(on) end end,
-              "Keep VoidGPS's search box on screen (drag it where you like). Off: it opens when you need it." },
-            { "check", "Flight paths on the map", function() return VoidGPSDB and VoidGPSDB.flightPins ~= false end,
+              "Keep the GPS search box on screen (drag it where you like). Off: it opens when you need it." },
+            { "check", "Flight paths on the map", function() local d = GDB(); return d and d.flightPins ~= false end,
               function(on) if G.SetFlightPins then G:SetFlightPins(on) end end,
               "Every flight master of your faction on the world map: green = you have it, yellow = not yet. Click one to get a route there." },
         } },
@@ -126,9 +132,9 @@ local function MapSettings(host)
               "Blizzard's own fade: the map turns see-through while you walk and comes back when you stop or point at it." },
             { "check", "Coordinates at the bottom (you and the cursor)", flip("coords") },
         } },
-        { title = "Trails (for VoidGPS)", items = {
+        { title = "Trails (for the GPS)", items = {
             { "check", "Record where I walk", function() return c().trails end, function(on) c().trails = on; H.Apply() end,
-              "Saves the paths you walk and ride (not flying, taxis, boats or instances), for every character. VoidGPS will route along them, around mountains and cliffs. Stays on this computer." },
+              "Saves the paths you walk and ride (not flying, taxis, boats or instances), for every character. The GPS routes along them, around mountains and cliffs. Stays on this computer." },
             { "note", "Settings are per character." },
         } },
     }, 420)
@@ -143,9 +149,71 @@ local function MapSettings(host)
     return page
 end
 
+-- Parts: the same checkboxes as the addon's own (its Parts.lua decides; a change takes a reload). VoidMap 0.5 (World
+-- map, Dungeon guide, Quest guide, GPS) and VoidBags 1.11 (Bags, Auction House, Professions, VoidCraft, 12-27): the same
+-- API on both (PARTS, PartState, SetPartWanted, PartChanged, PartsPending). ns.PartsSection(getter) -> a section builder.
+local function PartsFor(host, M)
+    local P = CreateFrame("Frame", nil, host)
+    P:SetAllPoints()
+    local hd = K.Text(P, "GameFontNormal", "|cff00c7ffParts|r"); hd:SetPoint("TOPLEFT", 16, -14)
+    local sub = K.Text(P, "GameFontDisableSmall", "Uncheck what you don't want. A part that's off runs nothing. Its settings are kept.")
+    sub:SetPoint("TOPLEFT", 16, -32); sub:SetPoint("RIGHT", -16, 0); sub:SetJustifyH("LEFT")
+    P.rows = {}
+    for i, p in ipairs(M.PARTS) do
+        local r = CreateFrame("Frame", nil, P)
+        r:SetHeight(44)
+        r:SetPoint("TOPLEFT", 12, -54 - (i - 1) * 48); r:SetPoint("RIGHT", -12, 0)
+        K.Box(r, K.ROW, K.EDGE)
+        r.icon = r:CreateTexture(nil, "ARTWORK"); r.icon:SetSize(28, 28); r.icon:SetPoint("LEFT", 8, 0)
+        r.icon:SetTexture(p.icon); r.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
+        r.check = K.Check(r, "", function(_, on) M:SetPartWanted(p, on); P:Sync() end)
+        r.check:SetPoint("LEFT", r.icon, "RIGHT", 10, 6)
+        r.name = K.Text(r, "GameFontHighlight", p.label); r.name:SetPoint("LEFT", r.check, "RIGHT", 6, 0)
+        r.desc = K.Text(r, "GameFontDisableSmall", p.desc); r.desc:SetPoint("TOPLEFT", r.check, "BOTTOMLEFT", 0, -4)
+        r.desc:SetPoint("RIGHT", -150, 0); r.desc:SetJustifyH("LEFT"); r.desc:SetWordWrap(false)
+        r.state = K.Text(r, "GameFontHighlightSmall"); r.state:SetPoint("RIGHT", -10, 0); r.state:SetJustifyH("RIGHT")
+        r.p = p
+        P.rows[i] = r
+    end
+    local bar = CreateFrame("Frame", nil, P)
+    bar:SetHeight(30)
+    bar:SetPoint("BOTTOMLEFT", 12, 14); bar:SetPoint("RIGHT", -12, 0)
+    K.Box(bar, { 0.04, 0.18, 0.24, 1 }, { K.A[1], K.A[2], K.A[3], 0.8 })
+    bar.text = K.Text(bar, "GameFontHighlight"); bar.text:SetPoint("LEFT", 10, 0)
+    bar.btn = K.Button(bar, "Reload now", 110, function() ReloadUI() end); bar.btn:SetPoint("RIGHT", -6, 0)
+    function P:Sync()
+        for _, r in ipairs(self.rows) do
+            local p, s = r.p, M:PartState(r.p)
+            local fixed = p.always or s.where == "missing" or s.where == "old"
+            r.check:SetChecked(s.wanted); r.check:SetEnabled(not fixed); r.check:SetAlpha(fixed and 0.4 or 1)
+            local t
+            if p.always then t = "|cff73d973on|r " .. K.GREY .. "(always)|r"
+            elseif s.where == "missing" then t = K.GREY .. "not installed|r"
+            elseif s.where == "old" then t = "|cffffd100your old " .. (p.old or p.label or "") .. " runs it|r"
+            elseif M:PartChanged(s) then t = "|cffffd100" .. (s.wanted and "on after a reload" or "off after a reload") .. "|r"
+            elseif s.wanted and not s.running then t = "|cffffd100on, but didn't load|r"
+            elseif not s.running then t = K.GREY .. "off|r"
+            elseif s.where == "own" then t = "|cff73d973on|r " .. K.GREY .. "(still its own addon)|r"
+            else t = "|cff73d973on|r" end
+            r.state:SetText(t)
+        end
+        local n = M:PartsPending()
+        self.bar:SetShown(n > 0)
+        self.bar.text:SetText(n == 1 and "1 change: needs a reload" or (n .. " changes: need a reload"))
+    end
+    P.bar = bar
+    P:SetScript("OnShow", P.Sync)
+    return P
+end
+
+function ns.PartsSection(getter) return function(host) return PartsFor(host, getter()) end end
+
 ns.RegisterPage("VoidMap", {
     available = function() return MH() ~= nil end,
-    sections = { { key = "settings", label = "Settings", build = MapSettings } },
+    sections = {
+        { key = "parts", label = "Parts", build = function(host) return PartsFor(host, _G.VoidMap) end, available = function() local m = _G.VoidMap; return m and m.PARTS ~= nil and m.PartState ~= nil end },
+        { key = "settings", label = "Settings", build = MapSettings },
+    },
 })
 
 ----------------------------------------------------------------------

@@ -19,7 +19,10 @@ local function headText(Lg, s, p)
         .. ("%s%d|r earned on your account  " .. GREY .. "\194\183|r  this character uses up to %d  " .. GREY .. "\194\183|r  %s%d unspent|r  " .. GREY .. "\194\183  %d of %d earnable|r")
             :format(GOLD, s.earned, s.cap, s.unspent > 0 and GREEN or GREY, s.unspent, s.earned, s.accountMax)
     local names = {}
-    for id in pairs(VoidQuestCharDB and VoidQuestCharDB.legacyGoals or {}) do
+    -- the quest guide's per-character data: VoidMap's while VoidMap runs it (0.5+), else the old VoidQuest's own
+    local M = rawget(_G, "VoidMap")
+    local qc = (type(M) == "table" and type(M.partRunning) == "table" and M.partRunning.quest and not M.oldQuest) and rawget(_G, "VoidMapQuestCharDB") or rawget(_G, "VoidQuestCharDB")
+    for id in pairs(qc and qc.legacyGoals or {}) do
         local n = s.nodes[id]
         if n then names[#names + 1] = n.name end
     end

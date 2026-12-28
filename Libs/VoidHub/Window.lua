@@ -31,7 +31,50 @@ local Backdrop, Button, Tab = K.Box, K.Button, K.Tab
 -- A section's panel is built once, the first time it's opened, and kept (its scroll and search stay).
 ----------------------------------------------------------------------
 ns.Pages = {}
-function ns.RegisterPage(addon, def) ns.Pages[addon] = def end
+-- One panel per section, lent to whichever window shows it (VoidHub 24, 2026-12-21): the VoidMap window shows the
+-- Quests / GPS / Dungeons pages too. Pages keep their panel in a file-level local (Quests.lua's P, Travel.lua's GP),
+-- so building a second copy would leave the first one stale. Each build(host) now returns a small holder; the real
+-- panel is built the first time any holder shows and moves into whichever holder shows it (hidden, then shown: its
+-- OnShow redraws it). Sections given as a function (VoidProf: one per profession) are left as they are.
+local function Shared(build)
+    local panel
+    local holders = {}
+    local function moveTo(h)
+        if panel:GetParent() ~= h then
+            panel:SetParent(h)
+            panel:ClearAllPoints()
+            panel:SetAllPoints(h)
+        end
+        panel:Hide()
+        panel:Show()
+    end
+    return function(host)
+        local h = CreateFrame("Frame", nil, host)
+        h:SetAllPoints()
+        holders[#holders + 1] = h
+        h:SetScript("OnShow", function(self)
+            if not panel then panel = build(self) end
+            moveTo(self)
+        end)
+        -- the same page open in both windows: when the one holding the panel closes, it goes back to the other one
+        -- still showing (else that one stayed empty; Codex Sol 12-21)
+        h:SetScript("OnHide", function(self)
+            if not panel or panel:GetParent() ~= self then return end
+            for _, o in ipairs(holders) do
+                if o ~= self and o:IsVisible() then moveTo(o) return end
+            end
+        end)
+        return h
+    end
+end
+function ns.RegisterPage(addon, def)
+    if type(def) == "table" and type(def.sections) == "table" then
+        for _, s in ipairs(def.sections) do
+            if type(s) == "table" and s.build and not s.shared then s.build = Shared(s.build); s.shared = true end
+        end
+    end
+    ns.Pages[addon] = def
+end
 
 ----------------------------------------------------------------------
 -- The public Void addons (CurseForge's list: tools/cmd/upload-curseforge). games: f = Forever, r = retail.
@@ -39,17 +82,19 @@ function ns.RegisterPage(addon, def) ns.Pages[addon] = def end
 ----------------------------------------------------------------------
 local GROUPS = { "Questing and travel", "Gear and gold", "Professions", "Combat", "Dungeons and raids", "PvP and groups", "Other" }
 local ADDONS = {
-    { name = "VoidQuest",      label = "Quests",        group = 1, games = "fr", cf = 1786400, icon = "Interface\\Icons\\INV_Misc_Book_08",
-      desc = "Quest helper: what you can do now, a quest book of every quest, where each one starts and what it needs first." },
-    { name = "VoidGPS",        label = "GPS",           group = 1, games = "fr", cf = 1789975, icon = "Interface\\Icons\\INV_Misc_Map_01",
-      desc = "Type a place, an NPC or a service: a route along roads, flight paths, boats and zeppelins." },
+    -- part of VoidMap from VoidQuest 1.0 (the stub; hostFrom)
+    { name = "VoidQuest",      label = "Quests",        group = 1, games = "fr", cf = 1786400, addon = "VoidMap", hostFrom = 1, icon = "Interface\\Icons\\INV_Misc_Book_08",
+      desc = "Quest helper: what you can do now, a quest book of every quest, where each one starts and what it needs first. Part of VoidMap." },
+    -- part of VoidMap from VoidGPS 2.0 (the stub; hostFrom): its state, version and switch are VoidMap's then
+    { name = "VoidGPS",        label = "GPS",           group = 1, games = "fr", cf = 1789975, addon = "VoidMap", hostFrom = 2, icon = "Interface\\Icons\\INV_Misc_Map_01",
+      desc = "Type a place, an NPC or a service: a route along roads, flight paths, boats and zeppelins. Part of VoidMap." },
     { name = "VoidMap",        label = "World map",     group = 1, games = "fr", cf = 1789971, icon = "Interface\\Icons\\INV_Misc_Map02",
-      desc = "The world map in a Void window, your quests beside it." },
+      desc = "The world map, the quest guide, the GPS and the dungeon guide in one addon (VoidMap 0.5). Each is a tab of its window; turn parts on or off on its Home tab." },
     { name = "VoidLayer",      label = "Layers",        group = 1, games = "f",  cf = 1794524, icon = "Interface\\Icons\\Spell_Arcane_PortalDalaran",
       desc = "See your layer, hop to another with one click, rares up on other layers." },
     { name = "VoidSweep",      label = "Map radar",     group = 1, games = "fr", cf = 1731000, icon = "Interface\\Icons\\INV_Misc_Spyglass_03",
       desc = "Rares, chests and campfires around you, seen by you and every Void player." },
-    { name = "VoidGear",       label = "Gear",          group = 2, games = "fr", cf = 1774945, icon = "Interface\\Icons\\INV_Chest_Plate16",
+    { name = "VoidGear",       label = "Gear",          group = 2, games = "fr", cf = 1774945, foldedInto = "VoidBars", stubFrom = 2, icon = "Interface\\Icons\\INV_Chest_Plate16",
       desc = "Your upgrades and where to get them." },
     { name = "VoidBags",       label = "Bags",          group = 2, games = "fr", cf = 1545029, icon = "Interface\\Icons\\INV_Misc_Bag_08",
       desc = "Bags that sort themselves, gold per hour, sell junk and repair in one click." },
@@ -62,13 +107,13 @@ local ADDONS = {
       desc = "Crafting between two players: who offers crafting in Trade chat, and every recipe you know." },
     { name = "VoidGather",     label = "Gathering",     group = 3, games = "fr", cf = 1730949, icon = "Interface\\Icons\\Trade_Herbalism",
       desc = "Every ore, herb and skinning spot on your map, shared between players." },
-    { name = "VoidBars",       label = "Action bars",   group = 4, games = "fr", cf = 1773764, icon = "Interface\\Icons\\INV_Misc_Gear_01",
-      desc = "Action bars with smart Consumables, Travel and Professions bars." },
-    { name = "VoidSequencer",  label = "Sequencer",     group = 4, games = "fr", cf = 1773743, icon = "Interface\\Icons\\Ability_Rogue_Sprint",
+    { name = "VoidBars",       label = "Bars & combat", group = 4, games = "fr", cf = 1773764, icon = "Interface\\Icons\\INV_Misc_Gear_01",
+      desc = "Action bars, party & raid frames, nameplates, a one-button rotation and gear in one addon (VoidBars 2.0). Turn each part on or off on its Home page." },
+    { name = "VoidSequencer",  label = "Sequencer",     group = 4, games = "fr", cf = 1773743, foldedInto = "VoidBars", stubFrom = 2, icon = "Interface\\Icons\\Ability_Rogue_Sprint",
       desc = "One-button rotations for every spec." },
-    { name = "VoidPlates",     label = "Nameplates",    group = 4, games = "fr", cf = 1766749, icon = "Interface\\Icons\\Ability_Hunter_MarkedForDeath",
+    { name = "VoidPlates",     label = "Nameplates",    group = 4, games = "fr", cf = 1766749, foldedInto = "VoidBars", stubFrom = 2, icon = "Interface\\Icons\\Ability_Hunter_MarkedForDeath",
       desc = "Clean nameplates: who is casting, what to kick." },
-    { name = "VoidFrames",     label = "Party frames",  group = 4, games = "fr", cf = 1770185, icon = "Interface\\Icons\\Spell_Holy_PrayerOfHealing",
+    { name = "VoidFrames",     label = "Party frames",  group = 4, games = "fr", cf = 1770185, foldedInto = "VoidBars", stubFrom = 2, icon = "Interface\\Icons\\Spell_Holy_PrayerOfHealing",
       desc = "Party and raid frames with click casting built in." },
     -- addon: the tab is part of that addon (12-02: the dungeon guide moved into VoidMap 0.4.0); its pages and quick
     -- switches keep the name "VoidDungeon", whether it's installed / on and the version are VoidMap's
@@ -97,7 +142,22 @@ local ADDONS = {
 }
 
 local function forThisGame(a) return a.games:find(FOREVER and "f" or "r", 1, true) ~= nil end
-local function addonOf(a) return a.addon or a.name end   -- the addon the tab really is (a.addon: part of another)
+-- the addon the tab really is (a.addon: part of another). hostFrom: only from that version of the old addon on (its
+-- stub); while the old full addon is installed the tab is still that addon
+local function addonOf(a)
+    if a.addon and a.hostFrom then
+        local ok, v = pcall(C_AddOns.GetAddOnMetadata, a.name, "Version")
+        if ok and v and (tonumber(tostring(v):match("^(%d+)")) or 0) < a.hostFrom then return a.name end
+    end
+    return a.addon or a.name
+end
+-- foldedInto + stubFrom: the tab hides only once that addon is its stub (VoidFrames 2.0 = a stub, its frames are part of
+-- VoidBars, 12-20); the full old version keeps its tab. No stubFrom: hides whenever the other addon runs.
+local function IsStub(a)
+    if not a.stubFrom then return true end
+    local ok, v = pcall(C_AddOns.GetAddOnMetadata, a.name, "Version")
+    return ok and v and (tonumber(tostring(v):match("^(%d+)")) or 0) >= a.stubFrom or false
+end
 
 ----------------------------------------------------------------------
 -- What you have: on / off / turned on (reload) / turned off (reload) / load error / not installed
@@ -136,6 +196,42 @@ local function Build()
     f:SetFrameStrata("HIGH")
     f:SetClampedToScreen(true)
     Backdrop(f, { 0.04, 0.04, 0.07, 0.97 }, { A[1], A[2], A[3], 0.7 })
+    -- Ctrl + Alt + mouse wheel over it resizes it (12-27, the user: every piece of every addon can be scaled), like the
+    -- boxes VoidMove sizes (the hub carries no VoidMove): it takes the wheel only while Ctrl and Alt are both held, so the
+    -- plain wheel stays the camera's. The size is kept with its spot (DB().scale), put on first so the spot lands right.
+    local sc = tonumber(DB().scale)
+    if sc then f:SetScale(sc) end
+    f:SetScript("OnMouseWheel", function(s, d)
+        if not (IsControlKeyDown() and IsAltKeyDown()) then return end
+        local old = s:GetScale()
+        local new = math.max(0.5, math.min(2, math.floor((old + d * 0.05) * 100 + 0.5) / 100))
+        if math.abs(new - old) < 0.001 then return end
+        local cx, cy = s:GetCenter()
+        local es = s:GetEffectiveScale()
+        s:SetScale(new)
+        if cx and cy then
+            -- the middle it was given is kept while the game's screen-edge push is all that moved it (as VoidMove)
+            local px, py = cx * es, cy * es
+            local w = s.voidMoveWant
+            if w and math.abs(w.gx - px) < 1 and math.abs(w.gy - py) < 1 then px, py = w.x, w.y end
+            local es2 = s:GetEffectiveScale()
+            s:ClearAllPoints()
+            s:SetPoint("CENTER", UIParent, "BOTTOMLEFT", px / es2, py / es2)
+            local nx, ny = s:GetCenter()
+            s.voidMoveWant = nx and { x = px, y = py, gx = nx * es2, gy = ny * es2 } or nil
+        end
+        local pt, _, rel, x, y = s:GetPoint()
+        DB().pos = { pt, rel, x, y }
+        DB().scale = new ~= 1 and new or nil
+    end)
+    f:EnableMouseWheel(false)   -- (setting the script turned it on)
+    local wheelWatch = CreateFrame("Frame")
+    wheelWatch:RegisterEvent("MODIFIER_STATE_CHANGED")
+    wheelWatch:SetScript("OnEvent", function()
+        local both = IsControlKeyDown() and IsAltKeyDown()
+        if both ~= f:IsMouseWheelEnabled() then f:EnableMouseWheel(both and f:IsVisible() or false) end
+    end)
+    f:HookScript("OnShow", function(s) s:EnableMouseWheel(IsControlKeyDown() and IsAltKeyDown()) end)   -- (keys already held; Codex Sol)
     local p = DB().pos
     if p then f:SetPoint(p[1], UIParent, p[2], p[3], p[4]) else f:SetPoint("CENTER") end
     f:SetMovable(true)
@@ -231,7 +327,10 @@ local function groupsHere()
         local list = {}
         for _, a in ipairs(ADDONS) do
             if a.group == gi and forThisGame(a) and (a.cf or State(a) ~= "missing")
-                and not (a.foldedInto and State({ name = a.foldedInto }) == "on") then list[#list + 1] = a end
+                and not (a.foldedInto and State({ name = a.foldedInto }) == "on" and IsStub(a))
+                -- moved into another addon for good (a 2.0 stub): never offered as a missing addon to get (12-21: once you
+                -- removed the stub, as its page says, the hub listed it again with "How to get it" for the old addon)
+                and not (a.stubFrom and State(a) == "missing") then list[#list + 1] = a end
         end
         if #list > 0 then out[#out + 1] = { index = gi, name = name, addons = list } end
     end
@@ -404,9 +503,9 @@ AboutBody = function(c, a, st, def)
         b:SetScript("OnClick", fn)
         return b
     end
-    if a.addon then
+    if addonOf(a) ~= a.name then
         -- part of another addon: turning it off here would turn that whole addon off
-        text(c, ("|cff8c8c9ePart of %s: it is on while %s is.|r"):format(a.addon, a.addon), "GameFontHighlightSmall", 20, 18, W - 80, "BOTTOMLEFT")
+        text(c, ("|cff8c8c9ePart of %s: it is on while %s is.|r"):format(addonOf(a), addonOf(a)), "GameFontHighlightSmall", 20, 18, W - 80, "BOTTOMLEFT")
     elseif st == "on" then
         local b = button("Turn off", 100, function()
             if InCombatLockdown() then print("|cff00c7ffVoidHub|r: after combat."); return end

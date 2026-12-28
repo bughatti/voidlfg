@@ -328,7 +328,7 @@ local function questCounts()
 end
 TILES[#TILES + 1] = {
     kind = "quest", title = "Quests", icon = "Interface\\Icons\\INV_Misc_Book_08",
-    available = function() return loaded("VoidQuest") end, go = { "VoidQuest", "book" },
+    available = function() return rawget(_G, "VoidQuest") ~= nil end, go = { "VoidQuest", "book" },   -- the quest code runs (inside VoidMap since 0.5, or an old VoidQuest)
     value = function()
         local done, all = questCounts()
         if done == 0 then return ("%d on the go"):format(all) end
@@ -636,7 +636,7 @@ local MOVES = {
     end,
     -- quests ready: the XP waiting
     function()
-        if not loaded("VoidQuest") then return end
+        if rawget(_G, "VoidQuest") == nil then return end
         local n, total = readyXP()
         if n == 0 then return end
         local max = UnitXPMax("player") or 0
@@ -667,7 +667,7 @@ local MOVES = {
     end,
     -- nothing pressing: new quests around you
     function()
-        if not loaded("VoidQuest") then return end
+        if rawget(_G, "VoidQuest") == nil then return end
         return { kind = "quest", icon = "Interface\\Icons\\INV_Misc_Map_01",
             text = ("Fresh quests in %s"):format(GOLD .. (GetRealZoneText and GetRealZoneText() or "this zone") .. "|r"),
             sub = "See what's left to pick up here, nearest first.",

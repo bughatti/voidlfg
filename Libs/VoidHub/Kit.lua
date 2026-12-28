@@ -14,7 +14,7 @@ if (select(4, GetBuildInfo()) or 0) >= 100000 then
     if _G.VoidHubWin then _G.VoidHubWin.skip = true end   -- this copy's other files skip too (Codex 11-25)
     return
 end
-local VERSION = 14   -- 14 (2026-12-11): VoidCraft page (Professions > Crafting: Trade chat adverts, My crafts); 13 (2026-12-11): Start page shows server time and local time under the XP bar, white; 12 (2026-12-05): calendar pages put events on their LOCAL date with "My time", Start page next event shows its time and skips ones already started (VoidCalendar 0.2.16); 11 (2026-12-03): Battlegrounds page: average reputation per win, loss and kill (VoidHonor 0.3.15); 10 (2026-12-03): VoidDungeon is part of VoidMap (hosted entries: addon = "VoidMap"; 9 copies shipped with and without it, so an old 9 loaded first could win); 9 (2026-12-02): "Share names of players in my battlegrounds" (VoidHonor 0.3.13); 8 (2026-12-02): "Share my battlegrounds on voidscout.io" in VoidHonor's settings (VoidHonor 0.3.12); 7 (2026-12-01): next-rank marker on the PvP rank page, new VoidLayer picture (6 shipped the marker in VoidHonor 0.3.9 without a bump, so an older 6 loaded first could win); 6 (2026-11-30): set bonuses in the Honor shop tips; 5: Honor shop "Upgrades for you" (VoidHonor 0.3.6); 4: pages redraw only for data they wait on; 3: Honor shop gold prices (VoidHonor 0.3.4); 2: the Legacy tab
+local VERSION = 27   -- 27 (2026-12-27): VoidBags page gets Parts (Bags, Auction House, Professions, VoidCraft), its bag settings only while Bags runs (26 is taken by the held hub-groupings branch: it goes to 28 when merged); 25 (2026-12-26): the VoidMap entry says what's in it now (map, quest guide, GPS, dungeon guide); 24 (2026-12-21): one panel per section, lent to whichever window shows it (the VoidMap window shows the Quests, GPS and Dungeons pages too); 23 (2026-12-21): the Quests entry is part of VoidMap once VoidQuest is its 1.0 stub; Start and Legacy pages read the quest data of whichever copy runs; 22 (2026-12-21): VoidMap page gets Parts (World map, Dungeon guide, Quest guide, GPS); the GPS entry is part of VoidMap once VoidGPS is its 2.0 stub; GPS settings read VoidMapGPSDB; 21 (2026-12-21): the VoidBars entry says what's in it now; VoidFrames / VoidPlates / VoidSequencer / VoidGear no longer listed as missing once their stub is removed; 20 (2026-12-21): a short tail of a cut settings run joins the block before it, no repeated "(more)" header; 19 (2026-12-20): VoidGear tab folds into VoidBars once VoidGear is its 2.0 stub; 18 (2026-12-20): VoidSequencer tab folds into VoidBars once VoidSequencer is its 2.0 stub; 17 (2026-12-20): VoidPlates tab folds into VoidBars once VoidPlates is its 2.0 stub; 16 (2026-12-20): sliders get a number box, a bigger thumb, smooth drag; 15 (2026-12-20): VoidFrames tab folds into VoidBars once VoidFrames is its 2.0 stub; dropdown under a long label gets room, sliders easier to hit; 14 (2026-12-11): 14 (2026-12-11): VoidCraft page (Professions > Crafting: Trade chat adverts, My crafts); 13 (2026-12-11): Start page shows server time and local time under the XP bar, white; 12 (2026-12-05): calendar pages put events on their LOCAL date with "My time", Start page next event shows its time and skips ones already started (VoidCalendar 0.2.16); 11 (2026-12-03): Battlegrounds page: average reputation per win, loss and kill (VoidHonor 0.3.15); 10 (2026-12-03): VoidDungeon is part of VoidMap (hosted entries: addon = "VoidMap"; 9 copies shipped with and without it, so an old 9 loaded first could win); 9 (2026-12-02): "Share names of players in my battlegrounds" (VoidHonor 0.3.13); 8 (2026-12-02): "Share my battlegrounds on voidscout.io" in VoidHonor's settings (VoidHonor 0.3.12); 7 (2026-12-01): next-rank marker on the PvP rank page, new VoidLayer picture (6 shipped the marker in VoidHonor 0.3.9 without a bump, so an older 6 loaded first could win); 6 (2026-11-30): set bonuses in the Honor shop tips; 5: Honor shop "Upgrades for you" (VoidHonor 0.3.6); 4: pages redraw only for data they wait on; 3: Honor shop gold prices (VoidHonor 0.3.4); 2: the Legacy tab
 local cur = _G.VoidHubWin
 if cur and (cur.version or 0) >= VERSION then cur.skip = true return end
 _G.VoidHubWin = { version = VERSION, host = hostAddon, skip = false,
@@ -271,42 +271,82 @@ function K.Segments(parent, defs, w, onPick)
     return S
 end
 
--- a slider: label + value above a thin bar with a thumb; drag it, click on the bar, or mouse wheel.
--- fmt(v) -> the value's text; get() / set(v) read and write the setting
+-- a slider: label + value, a number box, a bar with a thumb (drag, click, wheel or type)
 function K.Slider(parent, w, label, minv, maxv, step, fmt, get, set)
+    -- 2026-12-20, the user: "they are finicky at times ... we also need to add where someone can type in a number, this
+    -- would be all slider areas". A bigger thumb and hit area; while dragging the number follows the mouse at once but the
+    -- setting is applied at most 10 times a second and once on release (some settings re-lay out bars on every call);
+    -- a box beside the label takes a typed number (Enter applies, Esc puts it back; a 0-1 slider shown in % takes "50").
     local s = CreateFrame("Frame", nil, parent)
-    s:SetSize(w, 30)
-    s.label = K.Text(s, "GameFontHighlightSmall"); s.label:SetPoint("TOPLEFT", 0, 0)
+    s:SetSize(w, 32)
+    local pct = maxv <= 1 and minv >= 0 and step < 1   -- shown in %: typed numbers are percent
+    s.label = K.Text(s, "GameFontHighlightSmall"); s.label:SetPoint("TOPLEFT", 0, -2)
+    s.box = CreateFrame("EditBox", nil, s)
+    s.box:SetSize(46, 18); s.box:SetPoint("TOPRIGHT", 0, 0)
+    s.box:SetAutoFocus(false); s.box:SetFontObject("GameFontHighlightSmall"); s.box:SetJustifyH("CENTER")
+    s.box:SetTextInsets(3, 3, 0, 0); s.box:SetMaxLetters(8)
+    K.Box(s.box, { 0.03, 0.03, 0.05, 1 }, K.EDGE)
+    s.label:SetPoint("RIGHT", s.box, "LEFT", -6, 0); s.label:SetJustifyH("LEFT"); s.label:SetWordWrap(false)
     s.track = CreateFrame("Button", nil, s)
-    s.track:SetPoint("BOTTOMLEFT", 0, 2); s.track:SetPoint("BOTTOMRIGHT", 0, 2); s.track:SetHeight(8)
+    s.track:SetPoint("BOTTOMLEFT", 5, 4); s.track:SetPoint("BOTTOMRIGHT", -5, 4); s.track:SetHeight(6)
+    s.track:SetHitRectInsets(-6, -6, -8, -8)   -- an easy target, both ends included
     K.Box(s.track, { 0.03, 0.03, 0.05, 1 }, K.EDGE)
     s.fill = s.track:CreateTexture(nil, "ARTWORK"); s.fill:SetTexture(WHITE)
     s.fill:SetVertexColor(K.A[1], K.A[2], K.A[3], 0.55); s.fill:SetPoint("TOPLEFT", 1, -1); s.fill:SetPoint("BOTTOMLEFT", 1, 1)
-    s.thumb = s.track:CreateTexture(nil, "OVERLAY"); s.thumb:SetTexture(WHITE)
-    s.thumb:SetVertexColor(1, 1, 1, 0.9); s.thumb:SetSize(4, 12)
+    s.thumb = CreateFrame("Frame", nil, s.track)
+    s.thumb:SetSize(10, 16)
+    K.Box(s.thumb, { 0.9, 0.9, 0.95, 1 }, { K.A[1], K.A[2], K.A[3], 1 })
+    s.thumb:EnableMouse(false)   -- the track takes the clicks (its hit area covers the thumb)
     local function clamp(v)
         v = math.floor((v - minv) / step + 0.5) * step + minv
         return math.max(minv, math.min(maxv, v))
     end
+    -- as many decimals as the step needs (a 0.001 step keeps 0.505; Codex 12-20)
+    local places = 0
+    do local st = pct and step * 100 or step
+        while places < 4 and math.abs(st * 10 ^ places - math.floor(st * 10 ^ places + 0.5)) > 1e-9 do places = places + 1 end
+    end
+    local function boxText(v)
+        if pct then v = v * 100 end
+        if places == 0 then return tostring(math.floor(v + 0.5)) end
+        return ((("%." .. places .. "f"):format(v)):gsub("0+$", ""):gsub("%.$", ""))
+    end
     function s:Show_(v)
-        local p = (v - minv) / (maxv - minv)
+        local p = (maxv > minv) and (v - minv) / (maxv - minv) or 0
         local tw = self.track:GetWidth() or w
         self.fill:SetWidth(math.max(1, (tw - 2) * p))
         self.thumb:ClearAllPoints(); self.thumb:SetPoint("CENTER", self.track, "LEFT", tw * p, 0)
         self.label:SetText(("%s: |cff55ff55%s|r"):format(label, fmt and fmt(v) or tostring(v)))
+        if not self.box:HasFocus() then self.box:SetText(boxText(v)) end
     end
     function s:Sync() self:Show_(get() or minv) end
-    local function fromCursor()
+    -- dragging: show at once, apply at most every 0.1 s, and once more on release
+    local shown, applied, lastApply = nil, nil, 0
+    local function apply(v)
+        if v ~= applied and v ~= get() then set(v) end
+        applied, lastApply = v, GetTime()
+    end
+    local function underCursor()
         local x = GetCursorPosition() / (s.track:GetEffectiveScale() or 1)
         local left, tw = s.track:GetLeft() or 0, s.track:GetWidth() or w
-        local v = clamp(minv + (x - left) / tw * (maxv - minv))
-        if v ~= get() then set(v) end
-        s:Show_(v)
+        return clamp(minv + (x - left) / tw * (maxv - minv))
     end
-    s.track:SetScript("OnMouseDown", function(t)
+    local function fromCursor()
+        local v = underCursor()
+        if v ~= shown then shown = v; s:Show_(v) end
+        if GetTime() - lastApply >= 0.1 then apply(v) end
+    end
+    s.track:SetScript("OnMouseDown", function(t, button)
+        if button ~= "LeftButton" then return end   -- right-click doesn't move it (Codex 12-20)
+        s.box:ClearFocus()                          -- a drag wins over a half-typed number (Codex 12-20)
+        shown, applied, lastApply = nil, nil, 0
         fromCursor()
         t:SetScript("OnUpdate", function(u)
-            if not IsMouseButtonDown("LeftButton") then u:SetScript("OnUpdate", nil) return end
+            if not IsMouseButtonDown("LeftButton") then
+                u:SetScript("OnUpdate", nil)
+                shown = underCursor(); s:Show_(shown); apply(shown)   -- where it was let go (Codex 12-20)
+                return
+            end
             fromCursor()
         end)
     end)
@@ -315,6 +355,21 @@ function K.Slider(parent, w, label, minv, maxv, step, fmt, get, set)
         local v = clamp((get() or minv) + d * step)
         set(v); s:Show_(v)
     end)
+    -- typing a number
+    s.box:SetScript("OnEnterPressed", function(e)
+        local typed = e:GetText() or ""   -- read before letting go (losing focus puts the current value back)
+        e:ClearFocus()                     -- then never keep the keyboard, whatever was typed
+        local n = tonumber((typed:gsub("[%%%s]", "")))   -- one value: gsub also returns a count (Lua 5.1: tonumber(s, base))
+        if not n then s:Sync() return end
+        if pct then n = n / 100 end
+        local v = clamp(n)
+        if v ~= get() then set(v) end
+        s:Show_(v)
+    end)
+    s.box:SetScript("OnEscapePressed", function(e) e:ClearFocus(); s:Sync() end)
+    s.box:SetScript("OnEditFocusGained", function(e) K.Recolor(e, nil, { K.A[1], K.A[2], K.A[3], 0.9 }); e:HighlightText() end)
+    s.box:SetScript("OnEditFocusLost", function(e) K.Recolor(e, nil, K.EDGE); e:HighlightText(0, 0); s:Sync() end)
+    s.box:SetScript("OnHide", s.box.ClearFocus)
     s:SetScript("OnSizeChanged", function(f) f:Sync() end)
     return s
 end
@@ -442,7 +497,7 @@ function K.SettingsPage(parent, blocks, colW)
                 if lbl:GetStringWidth() > colW - 176 then   -- a long label: the dropdown goes under it
                     lbl:SetWidth(colW); lbl:SetWordWrap(true)
                     b:SetPoint("TOPLEFT", lbl, "BOTTOMLEFT", 0, -4)
-                    y = y - (lbl:GetStringHeight() or 14) - 4
+                    y = y - (lbl:GetStringHeight() or 14) - 10   -- room for the button under it (12-20)
                 else
                     b:SetPoint("LEFT", lbl, "RIGHT", 8, 0)
                 end
@@ -503,7 +558,10 @@ function K.FromBlizzardSettings(categoryName, firstTitle, per)
     for _, init in ipairs(inits) do
         local d = init.GetData and init:GetData() or init.data or {}
         local s = d.setting
-        if #cur.items >= per then newBlock(cur.title:gsub(" %(more%)$", "") .. " (more)") end
+        if #cur.items >= per then
+            local base = cur.base or cur.title
+            newBlock(base .. " (more)"); cur.base = base; cur.more = true
+        end
         if s and s.GetValue and s.SetValue then
             local name = s.GetName and s:GetName() or "?"
             local get = function() return s:GetValue() end
@@ -528,7 +586,24 @@ function K.FromBlizzardSettings(categoryName, firstTitle, per)
         end
     end
     local out = {}
-    for _, b in ipairs(blocks) do if #b.items > 0 then out[#out + 1] = b end end
+    for _, b in ipairs(blocks) do
+        local prev = out[#out]
+        if #b.items > 0 and b.more and prev and prev.base == b.base and #b.items <= 3 then
+            -- a short tail of a cut run joins the block before it: no second "Nameplates (more)" header over one
+            -- check box (seen on retail 2026-12-21)
+            for _, it in ipairs(b.items) do prev.items[#prev.items + 1] = it end
+        elseif #b.items > 0 then
+            out[#out + 1] = b
+        end
+    end
+    -- still more than one "(more)" block of the same run: number them so no two headers read the same
+    local seen = {}
+    for _, b in ipairs(out) do
+        if b.more then
+            seen[b.base] = (seen[b.base] or 0) + 1
+            if seen[b.base] > 1 then b.title = b.base .. " (more " .. seen[b.base] .. ")" end
+        end
+    end
     return out
 end
 
