@@ -2,9 +2,14 @@
 -- VoidHub page: VoidQuest > Quest Book (WoW Forever).
 -- The same quests as VoidQuest's own Quest Book window: everything comes from VoidQuest.Book.Hub
 -- (the book's own Build / Classify / search / sort), only the drawing is the hub's.
---   left   the categories (Summary, zones per continent with done / total, Rewards: Bags)
---   top    Only what I can use, the search, the filter (All / Can do / In log / Later / Done)
---   right  the quests: status, [level] title, zone and what's needed first, reward icons
+-- The cleaner page (2026-12-28, the user: "within the tabs, things could be cleaner looking"; the picked mockup "Quest
+-- Book: near you first, one list"):
+--   left   Near you: Your quests, the zone you're in and your log's zones nearby, then Elsewhere; "All zones" folds the
+--          book's own categories (continents with done / total, Rewards: Bags)
+--   top    one search and one filter pill (Can do now / In your log / Later / Done / Everything, and "Only rewards I
+--          can use")
+--   right  the quests in sections (Ready to turn in, In your log, Can do now ...): [level] title, one line, reward
+--          icons; one quiet line at the bottom (in your log, ready, done of all)
 -- Old window stays as it is while we check the two show the same (the user, 2026-11-24).
 ----------------------------------------------------------------------
 local ns = _G.VoidHubWin
@@ -16,7 +21,7 @@ local function HB() local q = VQ(); return q and q.Book and q.Book.Hub end
 local function FZ() local q = VQ(); return q and q.Forever end
 local function safe(fn, ...) if not fn then return nil end local ok, a, b, c = pcall(fn, ...) if ok then return a, b, c end end
 
-local CAT_W, CAT_ROW, ROW_H, MAX_ICONS = 210, 18, 30, 6
+local CAT_W, CAT_ROW, ROW_H, MAX_ICONS = 230, 36, 32, 6
 local STATUS_ICON = {
     done = "Interface\\RaidFrame\\ReadyCheck-Ready",
     log = "Interface\\GossipFrame\\ActiveQuestIcon",
@@ -27,7 +32,7 @@ local STATUS_TEXT = { done = "|cff66ff66done|r", log = "|cffffd200in your log|r"
     later = "|cff888888later|r" }
 
 -- the page's own view (separate from the old book's, so using one never changes the other)
-local V = { cat = "summary", query = nil, filter = "all" }
+local V = { cat = "summary", query = nil, filter = "now", allOpen = false }
 local dropsShown = false   -- the last drawing listed dungeon drops (their names can arrive late)
 local P   -- the panel
 
@@ -37,18 +42,19 @@ local function usable() return not (VQ() and VQ().Get and VQ():Get("bookUsableOn
 -- rows
 ----------------------------------------------------------------------
 local function MakeCat(b)
-    b:SetHighlightTexture("Interface\\Buttons\\WHITE8X8")
-    b:GetHighlightTexture():SetVertexColor(K.A[1], K.A[2], K.A[3], 0.12)
-    b.text = K.Text(b, "GameFontHighlightSmall")
-    b.text:SetPoint("LEFT", 2, 1); b.text:SetPoint("RIGHT", -46, 0); b.text:SetWordWrap(false)
-    b.count = K.Text(b, "GameFontDisableSmall"); b.count:SetPoint("RIGHT", -2, 1)
-    b.bar = CreateFrame("StatusBar", nil, b)
-    b.bar:SetPoint("BOTTOMLEFT", 10, 1); b.bar:SetPoint("BOTTOMRIGHT", -2, 1); b.bar:SetHeight(2)
-    b.bar:SetStatusBarTexture("Interface\\Buttons\\WHITE8X8")
-    b.bar:SetStatusBarColor(K.A[1], K.A[2], K.A[3], 0.7)
+    b.box = CreateFrame("Frame", nil, b); b.box:SetPoint("TOPLEFT", 0, -2); b.box:SetPoint("BOTTOMRIGHT", 0, 2)
+    b.box:SetFrameLevel(b:GetFrameLevel())
+    K.Box(b.box, K.CARD, K.EDGE, 9)
+    b.text = K.Text(b, "GameFontHighlight")
+    b.text:SetWordWrap(false)
+    b.sub = K.Text(b, "GameFontHighlightSmall")
+    b.sub:SetPoint("BOTTOMLEFT", 10, 5); b.sub:SetPoint("RIGHT", -10, 0); b.sub:SetWordWrap(false)
+    b.sub:SetTextColor(K.DIM[1], K.DIM[2], K.DIM[3])
     b:SetScript("OnClick", function(s)
         local c = s.item
-        if not (c and c.key) then return end
+        if not c then return end
+        if c.toggle then V.allOpen = not V.allOpen; P.Render() return end
+        if not c.key then return end
         V.cat = c.key
         if V.query then P.search:SetText("") end   -- clears the search (and redraws)
         P.Render(true)
@@ -56,22 +62,37 @@ local function MakeCat(b)
 end
 
 local function FillCat(b, c)
-    local H = HB()
+    b.text:ClearAllPoints(); b.sub:SetText("")
     if c.header then
-        b.text:SetText("|cffffd200" .. c.header .. "|r"); b.count:SetText(""); b.bar:Hide()
-        b:EnableMouse(false)
+        b:EnableMouse(false); b.box:Hide()
+        b.text:SetPoint("BOTTOMLEFT", 6, 4)
+        b.text:SetText((c.small and K.GREY or K.ICE) .. c.header:upper() .. "|r")
         return
     end
     b:EnableMouse(true)
-    local sel = (not V.query) and V.cat == c.key
-    b.text:SetText((sel and "|cff00c7ff" or "|cffffffff") .. "  " .. c.label .. "|r")
-    if c.list and H then
-        local cc = H.Counts(c.list)
-        b.count:SetText(("%d/%d"):format(cc.done, cc.all))
-        b.bar:SetMinMaxValues(0, math.max(1, cc.all)); b.bar:SetValue(cc.done); b.bar:Show()
-    else
-        b.count:SetText(""); b.bar:Hide()
+    if c.toggle then
+        b.box:Show(); K.Recolor(b.box, K.ROW, K.EDGE)
+        b.text:SetPoint("LEFT", 10, 0); b.text:SetPoint("RIGHT", -10, 0)
+        b.text:SetText("|cffc2cfdd" .. "All zones  " .. "|r" .. (V.allOpen and K.ARROW_DOWN or K.ARROW_RIGHT))
+        return
     end
+    local sel = (not V.query) and V.cat == c.key
+    b.box:SetShown(c.card or sel)
+    K.Recolor(b.box, sel and K.SEL or K.CARD, sel and { K.A[1], K.A[2], K.A[3], 0.9 } or K.EDGE)
+    if c.card then
+        b.text:SetPoint("TOPLEFT", 10, -5); b.text:SetPoint("RIGHT", -10, 0)
+        b.sub:ClearAllPoints(); b.sub:SetPoint("BOTTOMLEFT", 10, 5); b.sub:SetPoint("RIGHT", -10, 0)
+        b.sub:SetText(c.sub or "")
+    else
+        b.text:SetPoint("LEFT", 10, 0); b.text:SetPoint("RIGHT", -56, 0)
+        local H = HB()
+        if c.list and H then
+            local cc = H.Counts(c.list)
+            b.sub:ClearAllPoints(); b.sub:SetPoint("RIGHT", -10, 0)
+            b.sub:SetText(("%d/%d"):format(cc.done, cc.all))
+        end
+    end
+    b.text:SetText((sel and "|cffe9eef5" or "|cffd8e0ea") .. c.label .. "|r")
 end
 
 local function MakeRow(row)
@@ -112,6 +133,8 @@ local function MakeRow(row)
             if link then K.InsertLink(link) elseif q.Book.GoDrop then q.Book.GoDrop(e) end
         elseif e.vendor then
             if VoidGPS and VoidGPS.Goods then VoidGPS.Goods:GoVendor(e.v, e.name) end
+        elseif e.logOnly then   -- (no data of ours: the game's own tracking)
+            safe(C_SuperTrack.SetSuperTrackedQuestID, e.id)
         elseif e.id and FZ() then
             FZ():Go(e.id)
         end
@@ -131,6 +154,12 @@ local function MakeRow(row)
             GameTooltip:AddLine(" ")
             GameTooltip:AddLine("Sold by " .. e.v.name, 0.6, 1, 0.6)
             GameTooltip:AddLine("Click: the way to the vendor (VoidGPS)", 0.6, 0.6, 0.6)
+            GameTooltip:Show()
+        elseif e.logOnly then
+            GameTooltip:SetOwner(s, "ANCHOR_RIGHT")
+            GameTooltip:AddLine(e.title, 1, 0.82, 0)
+            if e.zone ~= "" then GameTooltip:AddLine(e.zone, 0.53, 0.8, 1) end
+            GameTooltip:AddLine("In your log. Click: track it.", 0.6, 0.6, 0.6)
             GameTooltip:Show()
         elseif FZ() and FZ().QuestTooltip then
             FZ().QuestTooltip(s, e.id)
@@ -156,7 +185,7 @@ local function FillRow(row, e)
     local H, F, q = HB(), FZ(), VQ()
     if e.header then
         row.icon:Hide(); setIcons(row, {})
-        row.title:SetText("|cffffd200" .. e.header .. "|r"); row.sub:SetText("")
+        row.title:SetText((e.color or K.ICE) .. e.header .. "|r"); row.sub:SetText("")
         return
     end
     row.icon:Show()
@@ -196,7 +225,10 @@ local function FillRow(row, e)
     local lv = (e.level or 0) > 0 and ("[" .. e.level .. "] ") or (e.est and ("[~" .. e.est .. "] ")) or ""
     local bag = e.bag and ("  |cff66ff66%d-slot %s|r"):format(e.bag[1], e.bag[2] ~= 0 and H.BagKind(e.bag[2]) or "bag") or ""
     row.title:SetText(color .. lv .. e.title .. "|r" .. bag)
-    local bits = { e.zone, ready and "|cffffd200ready to turn in|r" or STATUS_TEXT[st] }
+    -- the sections already say the status; the zone only where the list spans zones (Your quests, a search)
+    local bits = {}
+    if V.cat == "summary" or V.query then bits[#bits + 1] = e.zone end
+    if V.query then bits[#bits + 1] = ready and "|cff73d973ready to turn in|r" or STATUS_TEXT[st] end
     if e.low then bits[#bits + 1] = "|cff888888low level|r" end
     if F and F.RewardPickOne and F:RewardPickOne(e.id) then bits[#bits + 1] = "pick one reward" end
     if (st == "can" or st == "later") and F then
@@ -225,81 +257,170 @@ end
 ----------------------------------------------------------------------
 -- drawing
 ----------------------------------------------------------------------
+local FILTERS = { { "now", "Can do now" }, { "log", "In your log" }, { "later", "Later" }, { "done", "Done" }, { "all", "Everything" } }
+local FILTER_LABEL = {}
+for _, f in ipairs(FILTERS) do FILTER_LABEL[f[1]] = f[2] end
+local function passes(st)
+    if V.filter == "all" then return true end
+    if V.filter == "now" then return st == "log" or st == "can" end
+    return st == V.filter
+end
+
+-- the zone you stand in, and its continent
+local function hereZone()
+    local m = safe(C_Map.GetBestMapForUnit, "player")
+    local info = m and safe(C_Map.GetMapInfo, m)
+    local zone, cont = info and info.name, nil
+    for _ = 1, 8 do
+        if not info then break end
+        if info.mapType == 2 then cont = info.mapID break end   -- (Enum.UIMapType.Continent)
+        info = info.parentMapID and safe(C_Map.GetMapInfo, info.parentMapID)
+    end
+    return zone, cont
+end
+
+-- quests in your log the book has no data for (weekly and holiday quests: Field of Honor, Winter Veil; seen live 12-28,
+-- the book said 13 in your log, the game 17): rows of their own under Your quests, with the log's own title and header
+local function logOnly(all)
+    local known, out, header = {}, {}, nil
+    for _, e in ipairs(all) do if e.id then known[e.id] = true end end
+    for i = 1, safe(C_QuestLog.GetNumQuestLogEntries) or 0 do
+        local info = safe(C_QuestLog.GetInfo, i)
+        if info and info.isHeader then header = info.title
+        elseif info and info.questID and not info.isHidden and not known[info.questID] and type(info.title) == "string" then
+            out[#out + 1] = { id = info.questID, title = info.title, zone = header or "", status = "log", level = info.level, logOnly = true }
+        end
+    end
+    return out
+end
+
+-- left: Your quests, the zone you're in and the zones of your log near you, then elsewhere; every zone folded under
+-- "All zones" (the book's own categories: continents, then Rewards: Bags)
+local function leftList()
+    local H = HB()
+    local all, _, zoneCont = H.All()
+    local here, cont = hereZone()
+    local logBy, readyBy, nLog, nReady = {}, {}, 0, 0
+    for _, e in ipairs(all) do
+        if (e.status or H.Classify(e)) == "log" then
+            nLog = nLog + 1
+            logBy[e.zone] = (logBy[e.zone] or 0) + 1
+            if safe(C_QuestLog.IsComplete, e.id) then nReady = nReady + 1; readyBy[e.zone] = (readyBy[e.zone] or 0) + 1 end
+        end
+    end
+    for _, e in ipairs(logOnly(all)) do   -- (counted; no zone card: the book has no page for them)
+        nLog = nLog + 1
+        if safe(C_QuestLog.IsComplete, e.id) then nReady = nReady + 1 end
+    end
+    local function sub(z)
+        local n, r = logBy[z] or 0, readyBy[z] or 0
+        if n == 0 then return z == here and "You're here" or "" end
+        return ("%s%d in your log%s"):format(z == here and "You're here  ·  " or "", n, r > 0 and ("  ·  |cff73d973%d ready|r"):format(r) or "")
+    end
+    local cats = H.Categories()
+    local byKey = {}
+    for _, c in ipairs(cats) do if c.key then byKey[c.key] = c end end
+    local out = { { header = "Near you" },
+        { key = "summary", label = "Your quests", card = true,
+          sub = ("%d in your log%s"):format(nLog, nReady > 0 and ("  ·  |cff73d973%d ready|r"):format(nReady) or "") } }
+    local function card(z) local c = byKey["zone:" .. z]; if c then out[#out + 1] = { key = c.key, label = z, list = c.list, card = true, sub = sub(z) } end end
+    local near, far = {}, {}
+    for z in pairs(logBy) do
+        if z ~= here then
+            if cont and zoneCont[z] == cont then near[#near + 1] = z else far[#far + 1] = z end
+        end
+    end
+    local function byCount(a, b) if (logBy[a] or 0) ~= (logBy[b] or 0) then return (logBy[a] or 0) > (logBy[b] or 0) end return a < b end
+    table.sort(near, byCount); table.sort(far, byCount)
+    if here then card(here) end
+    for _, z in ipairs(near) do card(z) end
+    if #far > 0 then
+        out[#out + 1] = { header = "Elsewhere" }
+        for _, z in ipairs(far) do card(z) end
+    end
+    out[#out + 1] = { toggle = true }
+    if V.allOpen then
+        for _, c in ipairs(cats) do
+            if c.header then out[#out + 1] = { header = c.header, small = true }
+            elseif c.key ~= "summary" then out[#out + 1] = c end
+        end
+    end
+    return out, nLog, nReady
+end
+
 local function Render(resetScroll)
     if not (P and P:IsVisible()) then return end
     local H, F = HB(), FZ()
     if not (H and F) then return end
-    local cats = H.Categories()
+    local left, nLog, nReady = leftList()
+    P.cats:SetData(left, true)
+    P.filter:SetLabel(FILTER_LABEL[V.filter] .. "  " .. K.ARROW_DOWN)
     local list, title, isSummary, vendorBags, dl = H.List(V.cat, V.query, usable())
-    -- counts + filter (dungeon drops count as can do / later)
-    local c = H.Counts(list)
-    for _, d in ipairs(dl or {}) do
-        local st = H.DropStatus(d)
-        c.all, c[st] = c.all + 1, (c[st] or 0) + 1
-    end
-    for key, b in pairs(P.filters.buttons) do b:SetLabel(("%s (%d)"):format(b.label, c[key] or 0)) end
-    P.filters:Select(V.filter)
     local shown = {}
-    for _, e in ipairs(list) do
-        if V.filter == "all" or e.status == V.filter then shown[#shown + 1] = e end
-    end
+    for _, e in ipairs(list) do if passes(e.status) then shown[#shown + 1] = e end end
     H.SortList(shown)
-    if isSummary then
+    if isSummary and not V.query then   -- your quests: what's in your log, and what's near your level
         local me = UnitLevel("player") or 1
         local near = {}
         for _, e in ipairs(shown) do
             if e.status == "log" or (e.level or 0) == 0 or math.abs((e.level or 0) - me) <= 6 then near[#near + 1] = e end
         end
+        if passes("log") then for _, e in ipairs(logOnly((H.All()))) do near[#near + 1] = e end end
         shown = near
+    end
+    -- sections, one status each (a search stays one list, best match first)
+    local out = {}
+    if V.query then
+        out = shown
+    else
+        local ready, log, can, later, done = {}, {}, {}, {}, {}
+        for _, e in ipairs(shown) do
+            if e.status == "log" then
+                if safe(C_QuestLog.IsComplete, e.id) then ready[#ready + 1] = e else log[#log + 1] = e end
+            elseif e.status == "can" then can[#can + 1] = e
+            elseif e.status == "later" then later[#later + 1] = e
+            elseif e.status == "done" then done[#done + 1] = e end
+        end
+        local function section(name, rows, color)
+            if #rows == 0 then return end
+            out[#out + 1] = { header = ("%s  |cff8394a8%d|r"):format(name, #rows), color = color }
+            for _, e in ipairs(rows) do out[#out + 1] = e end
+        end
+        section("Ready to turn in", ready, "|cff73d973")
+        section("In your log", log)
+        section("Can do now", can)
+        section("Later", later)
+        section("Done", done)
     end
     if vendorBags and V.filter ~= "done" and F.VendorBags then
         local vb = F:VendorBags()
         if #vb > 0 then
-            shown[#shown + 1] = { header = "Bags you can buy (normal bags biggest first, then reagent bags)" }
-            for _, v in ipairs(vb) do shown[#shown + 1] = v end
+            out[#out + 1] = { header = "Bags you can buy" }
+            for _, v in ipairs(vb) do out[#out + 1] = v end
         end
     end
-    local nQuests, nDrops = #shown, 0
     dropsShown = false
+    local nDrops = 0
     if dl then
         local ds = {}
-        for _, d in ipairs(dl) do if V.filter == "all" or d.status == V.filter then ds[#ds + 1] = d end end
+        for _, d in ipairs(dl) do if passes(d.status) then ds[#ds + 1] = d end end
         nDrops = #ds
         dropsShown = nDrops > 0
         if nDrops > 0 then
             H.SortDrops(ds)
-            shown[#shown + 1] = { header = ("Dungeon drops (%d)  |cff888888click one for the way to the dungeon|r"):format(nDrops) }
-            for _, d in ipairs(ds) do shown[#shown + 1] = d end
+            out[#out + 1] = { header = ("Dungeon drops  |cff8394a8%d · click one for the way to the dungeon|r"):format(nDrops) }
+            for _, d in ipairs(ds) do out[#out + 1] = d end
         end
-        P.listTitle:SetText(("%s  |cff888888%d quests · %d dungeon drops|r"):format(title, nQuests, nDrops))
+    end
+    if V.query then
+        P.listTitle:SetText(("Search  %s%d quests%s|r"):format(K.GREY, #shown, nDrops > 0 and (" · " .. nDrops .. " dungeon drops") or ""))
     else
-        P.listTitle:SetText(("%s  |cff888888%d|r"):format(title, #shown))
+        P.listTitle:SetText(isSummary and "Your quests" or (title or ""))
     end
-
-    -- summary block
-    local sum = isSummary and not V.query
-    P.summary:SetShown(sum)
-    if sum then
-        local all, _, zoneCont = H.All()
-        local tot = H.Counts(all)
-        P.sumAll:Fill(tot.done, tot.all)
-        for cont, bar in pairs(P.sumCont) do
-            local d, t = 0, 0
-            for _, e in ipairs(all) do
-                if (zoneCont[e.zone] or false) == cont then t = t + 1; if e.status == "done" then d = d + 1 end end
-            end
-            bar:Fill(d, t)
-        end
-        P.sumText:SetText(("|cffffffff%d|r can do now  ·  |cffffd200%d|r in your log  ·  |cff888888%d|r later  ·  |cff66ff66%d|r done")
-            :format(tot.can, tot.log, tot.later, tot.done))
-    end
-    P.listTitle:ClearAllPoints()
-    P.listTitle:SetPoint("TOPLEFT", P.right, "TOPLEFT", 2, sum and -122 or -36)
-    P.list:ClearAllPoints()
-    P.list:SetPoint("TOPLEFT", P.listTitle, "BOTTOMLEFT", -2, -6)
-    P.list:SetPoint("BOTTOMRIGHT", P.right, "BOTTOMRIGHT", 0, 0)
-    P.list:SetData(shown, not resetScroll)
-    P.cats:SetData(cats, true)
+    -- the one quiet line
+    local tot = H.Counts((H.All()))
+    P.foot:SetText(("%d in your log  ·  %d ready to turn in  ·  %d of %d done"):format(nLog, nReady, tot.done, tot.all))
+    P.list:SetData(out, not resetScroll)
 end
 
 -- quest levels come from the server a few at a time while the page is open (like the book does)
@@ -374,55 +495,59 @@ local function Build(host)
     P:SetAllPoints()
     P.Render = Render
 
-    -- left: categories
+    -- left: near you first, every zone folded under "All zones"
     P.left = CreateFrame("Frame", nil, P)
     P.left:SetPoint("TOPLEFT", 8, -8); P.left:SetPoint("BOTTOMLEFT", 8, 8); P.left:SetWidth(CAT_W)
-    K.Box(P.left, { 0.04, 0.04, 0.06, 1 }, K.EDGE)
+    K.Box(P.left, K.PANEL, K.EDGE, 12)
     P.cats = K.List(P.left, CAT_ROW, MakeCat, FillCat)
-    P.cats:SetPoint("TOPLEFT", 6, -6); P.cats:SetPoint("BOTTOMRIGHT", -4, 6)
+    P.cats:SetPoint("TOPLEFT", 8, -8); P.cats:SetPoint("BOTTOMRIGHT", -6, 8)
 
-    -- right: tools, summary, list
+    -- right: one search, one filter pill, the list, one quiet line
     P.right = CreateFrame("Frame", nil, P)
-    P.right:SetPoint("TOPLEFT", P.left, "TOPRIGHT", 12, 0); P.right:SetPoint("BOTTOMRIGHT", -8, 8)
-    P.filters = K.Segments(P.right, { { "all", "All" }, { "can", "Can do" }, { "log", "In log" }, { "later", "Later" }, { "done", "Done" } },
-        92, function(key) V.filter = key; Render(true) end)
-    P.filters[1]:SetPoint("TOPLEFT", 0, 0)
-    P.search = K.Search(P.right, 250, "Search quests, rewards or dungeon loot", function(t)
+    P.right:SetPoint("TOPLEFT", P.left, "TOPRIGHT", 14, 0); P.right:SetPoint("BOTTOMRIGHT", -8, 8)
+    P.filter = K.Button(P.right, "Can do now", 130, function(s)
+        if not (MenuUtil and MenuUtil.CreateContextMenu) then   -- (no menu: the pill steps through the filters)
+            for i, f in ipairs(FILTERS) do if f[1] == V.filter then V.filter = (FILTERS[i + 1] or FILTERS[1])[1] break end end
+            Render(true)
+            return
+        end
+        MenuUtil.CreateContextMenu(s, function(_, root)
+            root:CreateTitle("Show")
+            for _, f in ipairs(FILTERS) do
+                root:CreateRadio(f[2], function() return V.filter == f[1] end, function() V.filter = f[1]; Render(true) end)
+            end
+            root:CreateDivider()
+            root:CreateCheckbox("Only rewards I can use", usable, function()
+                if VQ() and VQ().Set then VQ():Set("bookUsableOnly", not usable()) end
+                Render(true)
+            end)
+        end)
+    end)
+    P.filter:SetHeight(24)
+    P.filter:SetPoint("TOPRIGHT", 0, 0)
+    P.filter:HookScript("OnEnter", function(s)
+        GameTooltip:SetOwner(s, "ANCHOR_BOTTOM")
+        GameTooltip:AddLine("Which quests to show")
+        GameTooltip:AddLine("Can do now, in your log, later, done or everything; and whether a search counts only rewards your class can wear or wield.", 1, 1, 1, true)
+        GameTooltip:Show()
+    end)
+    P.filter:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    P.search = K.Search(P.right, 300, "Search quests, rewards or dungeon loot", function(t)
         V.query = (#t >= 2) and t or nil
         Render(true)
     end)
-    P.search:SetPoint("TOPRIGHT", 0, 0)
-    P.usable = K.Check(P.right, "Only what I can use", function(_, on)
-        if VQ() and VQ().Set then VQ():Set("bookUsableOnly", on) end
-        Render(true)
-    end)
-    P.usable:SetPoint("TOPLEFT", P.search, "BOTTOMLEFT", 2, -8)   -- under the search (the filters fill the row)
-    P.usable:SetScript("OnEnter", function(s)
-        GameTooltip:SetOwner(s, "ANCHOR_BOTTOM")
-        GameTooltip:AddLine("Only what I can use")
-        GameTooltip:AddLine("When searching, count only rewards and dungeon drops your class can wear or wield (armor type, weapon skills, dual wield).", 1, 1, 1, true)
-        GameTooltip:Show()
-    end)
-    P.usable:SetScript("OnLeave", function() GameTooltip:Hide() end)
-
-    P.summary = CreateFrame("Frame", nil, P.right)
-    P.summary:SetPoint("TOPLEFT", 0, -34); P.summary:SetPoint("RIGHT"); P.summary:SetHeight(80)
-    local function label(text, y) local l = K.Text(P.summary, "GameFontHighlight", text); l:SetPoint("TOPLEFT", 0, y) end
-    label("All quests you can do", 0)
-    P.sumAll = K.Bar(P.summary, 300, 14); P.sumAll:SetPoint("TOPLEFT", 170, 0)
-    P.sumCont = {}
-    local H = HB()
-    label("Kalimdor", -20)
-    P.sumCont[H and H.KALIMDOR or 1414] = K.Bar(P.summary, 300, 14); P.sumCont[H and H.KALIMDOR or 1414]:SetPoint("TOPLEFT", 170, -20)
-    label("Eastern Kingdoms", -40)
-    P.sumCont[H and H.EASTERN or 1415] = K.Bar(P.summary, 300, 14); P.sumCont[H and H.EASTERN or 1415]:SetPoint("TOPLEFT", 170, -40)
-    P.sumText = K.Text(P.summary, "GameFontHighlightSmall"); P.sumText:SetPoint("TOPLEFT", 0, -64)
+    P.search:SetHeight(24)
+    P.search:SetPoint("TOPLEFT", 0, 0); P.search:SetPoint("RIGHT", P.filter, "LEFT", -8, 0)
 
     P.listTitle = K.Text(P.right, "GameFontNormal")
+    P.listTitle:SetPoint("TOPLEFT", P.right, "TOPLEFT", 2, -36)
+    P.foot = K.Text(P.right, "GameFontDisableSmall")
+    P.foot:SetPoint("BOTTOMLEFT", 2, 2)
     P.list = K.List(P.right, ROW_H, MakeRow, FillRow)
+    P.list:SetPoint("TOPLEFT", P.listTitle, "BOTTOMLEFT", -2, -6)
+    P.list:SetPoint("BOTTOMRIGHT", P.right, "BOTTOMRIGHT", 0, 20)
 
     P:SetScript("OnShow", function()
-        P.usable:SetChecked(usable())
         local h = HB()
         if stale and h then stale = nil; for _, x in ipairs((h.All())) do x.status = nil end end
         Render()
@@ -432,7 +557,6 @@ local function Build(host)
     P:HookScript("OnHide", function() stale = true end)
     return P
 end
-
 ----------------------------------------------------------------------
 -- Zone quests: VoidQuest's zone list (ForeverZone's window), same data: F:Zones / F:ZoneList
 --   left: Here, then every zone with done / total; right: the zone's quests (in log, open with a
@@ -469,7 +593,7 @@ local function ZoneBuild(host)
     ZP:SetAllPoints()
     ZP.left = CreateFrame("Frame", nil, ZP)
     ZP.left:SetPoint("TOPLEFT", 8, -8); ZP.left:SetPoint("BOTTOMLEFT", 8, 8); ZP.left:SetWidth(CAT_W)
-    K.Box(ZP.left, { 0.04, 0.04, 0.06, 1 }, K.EDGE)
+    K.Box(ZP.left, K.PANEL, K.EDGE)
     ZP.cats = K.List(ZP.left, CAT_ROW, function(b)
         b:SetHighlightTexture("Interface\\Buttons\\WHITE8X8")
         b:GetHighlightTexture():SetVertexColor(K.A[1], K.A[2], K.A[3], 0.12)
@@ -482,7 +606,7 @@ local function ZoneBuild(host)
         end)
     end, function(b, z)
         local sel = (z.here and Z.zone == nil) or (not z.here and Z.zone == z.zone)
-        b.text:SetText((sel and "|cff00c7ff" or (z.here and "|cffffd200" or "|cffffffff")) .. "  " .. (z.label or z.zone) .. "|r")
+        b.text:SetText((sel and "|cff8fd6ff" or (z.here and "|cffffd200" or "|cffffffff")) .. "  " .. (z.label or z.zone) .. "|r")
         b.count:SetText(z.total and ("%d/%d"):format(z.done, z.total) or "")
     end)
     ZP.cats:SetPoint("TOPLEFT", 6, -6); ZP.cats:SetPoint("BOTTOMRIGHT", -4, 6)
@@ -698,6 +822,7 @@ local function SettingsBuild(host)
         }
         local LH = rawget(_G, "VoidLayerHelp")
         if LH and rawget(_G, "VoidLayerCore") then share[#share + 1] = { "check", LH.LABEL, LH.On, LH.Set, LH.TIP } end
+        if LH and LH.AfkOn and rawget(_G, "VoidLayerCore") then share[#share + 1] = { "check", "Help only while I'm away (AFK)", LH.AfkOn, LH.SetAfk, "Help others change layer only while you're away (AFK). Off: whenever you're solo and out of combat." } end
     end
     local blocks = {
         { title = "Hands-free (auto)", items = {

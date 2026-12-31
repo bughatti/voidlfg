@@ -89,7 +89,14 @@ local function savePos(f, m)
         pos[m.key] = { p, rp, math.floor(x * 10 + 0.5) / 10, math.floor(y * 10 + 0.5) / 10 }
     end
 end
-local function refitLines() if ns.Style and ns.Style.RefitLines then ns.Style.RefitLines() end end
+-- after a window's own SetScale: every 1 px rim snaps again (VoidStyle's, the kit's, and the Void hub kit's: 12-28 the
+-- Void look moved into the kits)
+local function refitLines()
+    if ns.Style and ns.Style.RefitLines then ns.Style.RefitLines() end
+    if ns.Kit and ns.Kit.RefitLines then ns.Kit.RefitLines() end
+    local hub = rawget(_G, "VoidHubWin")
+    if hub and hub.Kit and hub.Kit.RefitLines and hub.Kit ~= ns.Kit then hub.Kit.RefitLines() end
+end
 
 -- a new size, keeping the box's middle where it is on screen
 -- Keeps the middle where the player put it. Near a screen edge the game pushes a grown box back on screen; the middle it

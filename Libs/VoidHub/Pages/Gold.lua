@@ -50,7 +50,7 @@ local function GearBuild(kind)
                 local l = s.item
                 if not (l and l.link) then return end
                 GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); GameTooltip:SetHyperlink(l.link)
-                if l.hint then GameTooltip:AddLine(l.hint, 0, 0.78, 1, true) end
+                if l.hint then GameTooltip:AddLine(l.hint, 0.56, 0.84, 1, true) end
                 GameTooltip:Show()
             end)
             r:SetScript("OnLeave", function() GameTooltip:Hide() end)
@@ -280,7 +280,7 @@ local function BankRender()
         local name = rec and VB:CharacterLabel(key, rec) or "?"
         items, when, label = rec and rec.bank or {}, rec and rec.bankTime, (name:match("^[^-]+") or name) .. "'s bank"
     end
-    BV.title:SetText(("|cff00c7ff%s|r  |cff8c8c9e%s|r"):format(label, when and ("as of " .. bankAgo(when)) or "bank not seen yet: open it once on this character"))
+    BV.title:SetText(("|cff8fd6ff%s|r  |cff8c8c9e%s|r"):format(label, when and ("as of " .. bankAgo(when)) or "bank not seen yet: open it once on this character"))
     local q = (BV.q or ""):lower()
     local merged, order = {}, {}
     for _, it in ipairs(items) do
@@ -322,7 +322,7 @@ local function BankBuild(host)
     BV:SetAllPoints()
     local left = CreateFrame("Frame", nil, BV)
     left:SetPoint("TOPLEFT", 8, -8); left:SetPoint("BOTTOMLEFT", 8, 8); left:SetWidth(210)
-    K.Box(left, { 0.04, 0.04, 0.06, 1 }, K.EDGE)
+    K.Box(left, K.PANEL, K.EDGE)
     BV.srcs = K.List(left, 20, function(b)
         b:SetHighlightTexture("Interface\\Buttons\\WHITE8X8")
         b:GetHighlightTexture():SetVertexColor(K.A[1], K.A[2], K.A[3], 0.12)
@@ -331,7 +331,7 @@ local function BankBuild(host)
     end, function(b, s)
         if s.header then b.text:SetText("|cffffd200" .. s.header .. "|r"); b:EnableMouse(false) return end
         b:EnableMouse(true)
-        b.text:SetText((BV.which == s.key and "|cff00c7ff" or "|cffffffff") .. s.label .. "|r")
+        b.text:SetText((BV.which == s.key and "|cff8fd6ff" or "|cffffffff") .. s.label .. "|r")
     end)
     BV.srcs:SetPoint("TOPLEFT", 6, -6); BV.srcs:SetPoint("BOTTOMRIGHT", -4, 6)
     BV.title = K.Text(BV, "GameFontNormalLarge"); BV.title:SetPoint("TOPLEFT", left, "TOPRIGHT", 14, -4)
@@ -342,7 +342,7 @@ local function BankBuild(host)
         r.btns = {}
     end, function(r, row)
         for _, b in ipairs(r.btns) do b:Hide() end
-        if row.head then r.head:SetText("|cff00c7ff" .. row.head .. "|r"); r.head:Show() return end
+        if row.head then r.head:SetText("|cff8fd6ff" .. row.head .. "|r"); r.head:Show() return end
         r.head:Hide()
         for i, m in ipairs(row.icons) do
             local b = r.btns[i]
@@ -446,7 +446,7 @@ local function PricesRender(keep)
         return u < v
     end)
     AP.cats:Select(st.cat)
-    K.Recolor(AP.only, st.onlyList and { 0.04, 0.18, 0.24, 1 } or K.ROW, nil)
+    K.Recolor(AP.only, st.onlyList and K.SEL or K.ROW, nil)
     AP.list:SetData(out, keep)
     AP.sum:SetText(a and ("%d items  ·  last price seen %s ago  ·  read-only: buy at the Auction House%s"):format(#out, ago(newest),
         nameless > 0 and ("  ·  |cff888888%d more next time (names still loading)|r"):format(nameless) or "")
@@ -500,7 +500,7 @@ local function PricesBuild(host)
             if not (d and a) then return end
             GameTooltip:SetOwner(s, "ANCHOR_RIGHT"); GameTooltip:SetItemByID(d.id)
             GameTooltip:AddLine(" ")
-            GameTooltip:AddDoubleLine("|cff00c7ffVoidAH|r lowest buyout", money(d.m), 1, 1, 1, 1, 1, 1)
+            GameTooltip:AddDoubleLine("|cff8fd6ffVoidAH|r lowest buyout", money(d.m), 1, 1, 1, 1, 1, 1)
             GameTooltip:AddDoubleLine("seen", ago(d.t) .. " ago", 0.8, 0.8, 0.8, 0.8, 0.8, 0.8)
             local mean = a:GetMarketMean(d.id, 7)
             if mean and mean > 0 then GameTooltip:AddDoubleLine("7-day average", money(math.floor(mean)), 0.8, 0.8, 0.8, 1, 1, 1) end

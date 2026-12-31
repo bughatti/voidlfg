@@ -127,7 +127,7 @@ end
 local function AgendaBuild(host)
     AP = CreateFrame("Frame", nil, host)
     AP:SetAllPoints()
-    local h = K.Text(AP, "GameFontNormalLarge", "|cff00c7ffComing up|r"); h:SetPoint("TOPLEFT", 16, -10)
+    local h = K.Text(AP, "GameFontNormalLarge", "|cff8fd6ffComing up|r"); h:SetPoint("TOPLEFT", 16, -10)
     AP.note = K.Text(AP, "GameFontDisableSmall"); AP.note:SetPoint("TOPLEFT", 16, -32); AP.note:SetWidth(620)
     local create = K.Button(AP, "Create event", 110, function()
         local n = C_DateAndTime.GetCurrentCalendarTime()
@@ -155,7 +155,7 @@ local function AgendaBuild(host)
             local tz = C.TimeUtil:GetEventTzInfo(e.startYear, e.startMonth, e.startDay, e.creator, evKey(e))
             local u = C.TimeUtil:ServerEventToPlayerUnix(e.startYear, e.startMonth, e.startDay, e.startHour, e.startMin, e.creator, evKey(e))
             GameTooltip:AddDoubleLine(("Server (%s):"):format(tz.abbr), C.TimeUtil:FormatServerTime(e.startHour, e.startMin), 0.7, 0.7, 0.7, 1, 1, 1)
-            GameTooltip:AddDoubleLine("Your local:", u and C.TimeUtil:FormatPlayerTime(u) or "-", 0, 0.78, 1, 1, 1, 0.6)
+            GameTooltip:AddDoubleLine("Your local:", u and C.TimeUtil:FormatPlayerTime(u) or "-", 0.56, 0.84, 1, 1, 1, 0.6)
             if e.description and e.description ~= "" then GameTooltip:AddLine(" "); GameTooltip:AddLine(e.description:sub(1, 200), 0.8, 0.8, 0.85, true) end
             GameTooltip:AddLine("Click: details and sign-ups", 0.5, 0.8, 1)
             GameTooltip:Show()
@@ -265,7 +265,7 @@ local function dayMenu(cell)
             if C.Calendar and C.Calendar.PasteTarget then
                 local py, pm, pd = C.Calendar.PasteTarget(d.year, d.month, d.day)
                 if not py then
-                    print("|cff00c7ff[VoidCalendar]|r At that time of day the copy can't fall on this day in your time (a clock change). Nothing pasted.")
+                    print("|cff8fd6ff[VoidCalendar]|r At that time of day the copy can't fall on this day in your time (a clock change). Nothing pasted.")
                     return
                 end
                 d = { year = py, month = pm, day = pd }
@@ -280,7 +280,7 @@ local function dayMenu(cell)
             if d.day ~= box.day or d.month ~= box.month or d.year ~= box.year then
                 where = where .. (" (server date %04d-%02d-%02d)"):format(d.year, d.month, d.day)
             end
-            print(("|cff00c7ff[VoidCalendar]|r Pasted '%s' to %s"):format(C._copiedEvent.title or "event", where))
+            print(("|cff8fd6ff[VoidCalendar]|r Pasted '%s' to %s"):format(C._copiedEvent.title or "event", where))
             C_Timer.After(1, MonthRender); C_Timer.After(3, MonthRender)
         end }
     end
@@ -311,7 +311,7 @@ local function MonthBuild(host)
         local cell = CreateFrame("Button", nil, MG)
         cell:SetSize(cw - 3, ch - 3)
         cell:SetPoint("TOPLEFT", 12 + col * cw, -54 - row * ch)
-        K.Box(cell, { 0.05, 0.06, 0.08, 1 }, { 0.15, 0.18, 0.22, 1 })
+        K.Box(cell, K.CARD, K.EDGE)
         cell:RegisterForClicks("LeftButtonUp", "RightButtonUp")
         cell.today = cell:CreateTexture(nil, "BACKGROUND", nil, 1); cell.today:SetAllPoints(); cell.today:SetColorTexture(K.A[1], K.A[2], K.A[3], 0.12)
         cell.day = K.Text(cell, "GameFontNormal"); cell.day:SetPoint("TOPLEFT", 4, -3)
@@ -327,7 +327,7 @@ local function MonthBuild(host)
             local r = CreateFrame("Button", nil, cell)
             r:SetHeight(14)
             r:SetPoint("TOPLEFT", 3, -18 - (k - 1) * 16); r:SetPoint("RIGHT", -3, 0)
-            K.Box(r, { 0.2, 0.2, 0.25, 0.7 }, K.EDGE)
+            K.Box(r, K.ROW, K.EDGE)
             r.label = K.Text(r, "GameFontHighlightSmall"); r.label:SetPoint("LEFT", 4, 0); r.label:SetPoint("RIGHT", -4, 0); r.label:SetWordWrap(false)
             r:RegisterForClicks("LeftButtonUp", "RightButtonUp")
             if onClick then r:SetScript("OnClick", onClick) end

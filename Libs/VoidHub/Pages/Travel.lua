@@ -155,7 +155,7 @@ end
 local function PartsFor(host, M)
     local P = CreateFrame("Frame", nil, host)
     P:SetAllPoints()
-    local hd = K.Text(P, "GameFontNormal", "|cff00c7ffParts|r"); hd:SetPoint("TOPLEFT", 16, -14)
+    local hd = K.Text(P, "GameFontNormal", "|cff8fd6ffParts|r"); hd:SetPoint("TOPLEFT", 16, -14)
     local sub = K.Text(P, "GameFontDisableSmall", "Uncheck what you don't want. A part that's off runs nothing. Its settings are kept.")
     sub:SetPoint("TOPLEFT", 16, -32); sub:SetPoint("RIGHT", -16, 0); sub:SetJustifyH("LEFT")
     P.rows = {}
@@ -178,17 +178,18 @@ local function PartsFor(host, M)
     local bar = CreateFrame("Frame", nil, P)
     bar:SetHeight(30)
     bar:SetPoint("BOTTOMLEFT", 12, 14); bar:SetPoint("RIGHT", -12, 0)
-    K.Box(bar, { 0.04, 0.18, 0.24, 1 }, { K.A[1], K.A[2], K.A[3], 0.8 })
+    K.Box(bar, K.SEL, { K.A[1], K.A[2], K.A[3], 0.8 })
     bar.text = K.Text(bar, "GameFontHighlight"); bar.text:SetPoint("LEFT", 10, 0)
     bar.btn = K.Button(bar, "Reload now", 110, function() ReloadUI() end); bar.btn:SetPoint("RIGHT", -6, 0)
     function P:Sync()
         for _, r in ipairs(self.rows) do
             local p, s = r.p, M:PartState(r.p)
-            local fixed = p.always or s.where == "missing" or s.where == "old"
+            local fixed = p.always or s.where == "missing" or s.where == "old" or s.where == "retail"
             r.check:SetChecked(s.wanted); r.check:SetEnabled(not fixed); r.check:SetAlpha(fixed and 0.4 or 1)
             local t
             if p.always then t = "|cff73d973on|r " .. K.GREY .. "(always)|r"
             elseif s.where == "missing" then t = K.GREY .. "not installed|r"
+            elseif s.where == "retail" then t = K.GREY .. "WoW Forever only|r"   -- (VoidLayer's Layers on retail, 12-30)
             elseif s.where == "old" then t = "|cffffd100your old " .. (p.old or p.label or "") .. " runs it|r"
             elseif M:PartChanged(s) then t = "|cffffd100" .. (s.wanted and "on after a reload" or "off after a reload") .. "|r"
             elseif s.wanted and not s.running then t = "|cffffd100on, but didn't load|r"

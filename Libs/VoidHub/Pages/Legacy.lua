@@ -10,7 +10,7 @@ local ns = _G.VoidHubWin
 if not ns or ns.skip then return end   -- another Void addon's copy of VoidHub runs the window (and retail: no hub, Sol)
 local K = ns.Kit
 local function L() local q = _G.VoidQuest; return q and q.Legacy end
-local CYAN, GOLD, GREEN, GREY, ORANGE = "|cff00c7ff", "|cffffd200", "|cff66ff66", "|cff8c8c9e", "|cffff9944"
+local CYAN, GOLD, GREEN, GREY, ORANGE = "|cff8fd6ff", "|cffffd200", "|cff66ff66", "|cff8c8c9e", "|cffff9944"
 local TREE_SHORT = { [1187] = "Profs", [1188] = "Adventure", [1189] = "Progress" }
 
 local function headText(Lg, s, p)

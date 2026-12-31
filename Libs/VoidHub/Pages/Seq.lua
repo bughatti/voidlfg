@@ -295,7 +295,7 @@ local function EditorBuild(host)
     function ED.Render()
         local V = VS()
         local spec = V.CurrentSpec and V.CurrentSpec() or ""
-        ED.head:SetText("|cff00c7ffRotation|r" .. (spec ~= "" and ("  |cff8c8c9e" .. spec .. "|r") or ""))
+        ED.head:SetText("|cff8fd6ffRotation|r" .. (spec ~= "" and ("  |cff8c8c9e" .. spec .. "|r") or ""))
         ED.rot:SetLabel(rotationLabel())
         ED.tabs:Select(mode)
         ED.check:SetText("Rotation check: " .. (V.RotationSummary and V.RotationSummary() or ""))
@@ -313,7 +313,7 @@ local function SettingsBuild(host)
     ST:SetAllPoints()
     local V = VS()
     local x, y = 16, -14
-    local h = K.Text(ST, "GameFontNormal", "|cff00c7ffVoidSequencer|r"); h:SetPoint("TOPLEFT", x, y); y = y - 26
+    local h = K.Text(ST, "GameFontNormal", "|cff8fd6ffVoidSequencer|r"); h:SetPoint("TOPLEFT", x, y); y = y - 26
     ST.enable = K.Check(ST, "Enable VoidSequencer  (binds your key and runs the rotation)", function(_, on) if VS().SetEnabled then VS().SetEnabled(on) end end)
     ST.enable:SetPoint("TOPLEFT", x, y); y = y - 24
     ST.pacer = K.Check(ST, "Cadence glow  (lights up when a press will land: tap in rhythm, don't over-mash)", function(_, on) if VS().SetPacer then VS().SetPacer(on) end end)
@@ -378,7 +378,7 @@ local function SettingsBuild(host)
     local det = K.Button(ST, "Details", 70, function() if VS().PrintRotationCheck then VS().PrintRotationCheck() end end); det:SetPoint("TOPLEFT", x + 500, y)
     local test = K.Button(ST, "Test my rotation", 130, function() if VS().OpenRotationTest then VS().OpenRotationTest() end end); test:SetPoint("LEFT", det, "RIGHT", 6, 0)
     y = y - 40
-    local mh = K.Text(ST, "GameFontNormal", "|cff00c7ffModifier casts|r  |cff8c8c9ehold the key while you press your rotation key|r"); mh:SetPoint("TOPLEFT", x, y); y = y - 26
+    local mh = K.Text(ST, "GameFontNormal", "|cff8fd6ffModifier casts|r  |cff8c8c9ehold the key while you press your rotation key|r"); mh:SetPoint("TOPLEFT", x, y); y = y - 26
     ST.mods = {}
     for _, d in ipairs({ { "alt", "Hold ALT" }, { "ctrl", "Hold CTRL" }, { "shift", "Hold SHIFT" } }) do
         local key, label = d[1], d[2]

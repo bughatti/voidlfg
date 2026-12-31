@@ -90,10 +90,11 @@ local ADDONS = {
       desc = "Type a place, an NPC or a service: a route along roads, flight paths, boats and zeppelins. Part of VoidMap." },
     { name = "VoidMap",        label = "World map",     group = 1, games = "fr", cf = 1789971, icon = "Interface\\Icons\\INV_Misc_Map02",
       desc = "The world map, the quest guide, the GPS and the dungeon guide in one addon (VoidMap 0.5). Each is a tab of its window; turn parts on or off on its Home tab." },
-    { name = "VoidLayer",      label = "Layers",        group = 1, games = "f",  cf = 1794524, icon = "Interface\\Icons\\Spell_Arcane_PortalDalaran",
-      desc = "See your layer, hop to another with one click, rares up on other layers." },
-    { name = "VoidSweep",      label = "Map radar",     group = 1, games = "fr", cf = 1731000, icon = "Interface\\Icons\\INV_Misc_Spyglass_03",
-      desc = "Rares, chests and campfires around you, seen by you and every Void player." },
+    { name = "VoidLayer",      label = "Layers",        group = 1, games = "fr", cf = 1794524, icon = "Interface\\Icons\\Spell_Arcane_PortalDalaran",
+      desc = "Layer hop and finder (WoW Forever), gathering nodes and treasures in one addon (VoidLayer 0.7). Turn each part on or off on its Parts page." },
+    -- part of VoidLayer from VoidSweep 1.0 (the stub; hostFrom): its state, version and switch are VoidLayer's then (12-30)
+    { name = "VoidSweep",      label = "Map radar",     group = 1, games = "fr", cf = 1731000, addon = "VoidLayer", hostFrom = 1, icon = "Interface\\Icons\\INV_Misc_Spyglass_03",
+      desc = "Rares, chests and campfires around you, seen by you and every Void player. Part of VoidLayer." },
     { name = "VoidGear",       label = "Gear",          group = 2, games = "fr", cf = 1774945, foldedInto = "VoidBars", stubFrom = 2, icon = "Interface\\Icons\\INV_Chest_Plate16",
       desc = "Your upgrades and where to get them." },
     { name = "VoidBags",       label = "Bags",          group = 2, games = "fr", cf = 1545029, icon = "Interface\\Icons\\INV_Misc_Bag_08",
@@ -105,8 +106,9 @@ local ADDONS = {
     -- not on CurseForge yet (cf = nil): listed only where it's installed
     { name = "VoidCraft",      label = "Crafting",      group = 3, games = "f",  cf = nil, icon = "Interface\\Icons\\Trade_Engraving",
       desc = "Crafting between two players: who offers crafting in Trade chat, and every recipe you know." },
-    { name = "VoidGather",     label = "Gathering",     group = 3, games = "fr", cf = 1730949, icon = "Interface\\Icons\\Trade_Herbalism",
-      desc = "Every ore, herb and skinning spot on your map, shared between players." },
+    -- part of VoidLayer from VoidGather 1.0 (the stub; hostFrom), 12-30
+    { name = "VoidGather",     label = "Gathering",     group = 3, games = "fr", cf = 1730949, addon = "VoidLayer", hostFrom = 1, icon = "Interface\\Icons\\Trade_Herbalism",
+      desc = "Every ore, herb and skinning spot on your map, shared between players. Part of VoidLayer." },
     { name = "VoidBars",       label = "Bars & combat", group = 4, games = "fr", cf = 1773764, icon = "Interface\\Icons\\INV_Misc_Gear_01",
       desc = "Action bars, party & raid frames, nameplates, a one-button rotation and gear in one addon (VoidBars 2.0). Turn each part on or off on its Home page." },
     { name = "VoidSequencer",  label = "Sequencer",     group = 4, games = "fr", cf = 1773743, foldedInto = "VoidBars", stubFrom = 2, icon = "Interface\\Icons\\Ability_Rogue_Sprint",
@@ -195,7 +197,7 @@ local function Build()
     f:SetSize(W, H)
     f:SetFrameStrata("HIGH")
     f:SetClampedToScreen(true)
-    Backdrop(f, { 0.04, 0.04, 0.07, 0.97 }, { A[1], A[2], A[3], 0.7 })
+    Backdrop(f, K.BG, { A[1], A[2], A[3], 0.85 }, 14, true)   -- the window: rounded, icy rim + glow
     -- Ctrl + Alt + mouse wheel over it resizes it (12-27, the user: every piece of every addon can be scaled), like the
     -- boxes VoidMove sizes (the hub carries no VoidMove): it takes the wheel only while Ctrl and Alt are both held, so the
     -- plain wheel stays the camera's. The size is kept with its spot (DB().scale), put on first so the spot lands right.
@@ -248,7 +250,7 @@ local function Build()
     -- title bar
     f.title = f:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
     f.title:SetPoint("TOPLEFT", 12, -10)
-    f.title:SetText("|cff00c7ffVoid|rHub  |cff8c8c9e" .. GAME .. "|r")
+    f.title:SetText("|cff8fd6ffVoid|rHub  |cff8c8c9e" .. GAME .. "|r")
     -- close: a drawn cross centred in its box (the user: the "x" letter "not proportional to the box its in")
     local close = Button(f, "", 22, function() f:Hide() end)
     close:SetPoint("TOPRIGHT", -8, -8)
@@ -280,7 +282,7 @@ local function Build()
 
     f.groupTabs, f.addonTabs = {}, {}
     f.content = CreateFrame("Frame", nil, f, "BackdropTemplate")
-    Backdrop(f.content, { 0.06, 0.06, 0.09, 1 }, { 0.20, 0.22, 0.26, 1 })
+    Backdrop(f.content, K.PANEL, K.EDGE, 10)
     f.pieces = {}   -- content pieces, rebuilt per render
     f:Hide()
     f:SetScript("OnShow", function() Render() end)
@@ -368,7 +370,7 @@ local function MissingPage(c, a)
     desc:SetWidth(W - 80); desc:SetJustifyH("LEFT"); desc:SetText(a.desc)
     local shot = reuse("shot", function()
         local f = CreateFrame("Frame", nil, c, "BackdropTemplate")
-        Backdrop(f, { 0.03, 0.03, 0.05, 1 }, { 0.35, 0.37, 0.42, 1 })
+        Backdrop(f, K.FIELD, K.EDGE)
         return f
     end)
     shot:SetPoint("TOPLEFT", 20, -16)
@@ -406,7 +408,7 @@ local function MissingPage(c, a)
 end
 
 local function Reload()
-    if InCombatLockdown() then print("|cff00c7ffVoidHub|r: after combat."); return end
+    if InCombatLockdown() then print("|cff8fd6ffVoidHub|r: after combat."); return end
     ReloadUI()
 end
 
@@ -508,14 +510,14 @@ AboutBody = function(c, a, st, def)
         text(c, ("|cff8c8c9ePart of %s: it is on while %s is.|r"):format(addonOf(a), addonOf(a)), "GameFontHighlightSmall", 20, 18, W - 80, "BOTTOMLEFT")
     elseif st == "on" then
         local b = button("Turn off", 100, function()
-            if InCombatLockdown() then print("|cff00c7ffVoidHub|r: after combat."); return end
+            if InCombatLockdown() then print("|cff8fd6ffVoidHub|r: after combat."); return end
             call(C_AddOns.DisableAddOn, a.name, me()); Render()
         end)
         b:SetPoint("BOTTOMLEFT", 20, 14)
         bottomNote(b, "|cff8c8c9efor this character, from the next reload|r")
     elseif st == "off" or st == "error" then
         local b = button("Turn on", 100, function()
-            if InCombatLockdown() then print("|cff00c7ffVoidHub|r: after combat."); return end
+            if InCombatLockdown() then print("|cff8fd6ffVoidHub|r: after combat."); return end
             call(C_AddOns.EnableAddOn, a.name, me()); Render()
         end)
         b:SetPoint("BOTTOMLEFT", 20, 14)
@@ -539,7 +541,7 @@ local function StartPage(c)
     for _, a in ipairs(ADDONS) do
         if forThisGame(a) then all = all + 1; if State(a) == "on" then have = have + 1 end end
     end
-    text(c, "|cff00c7ffVoid|rHub", "GameFontNormalHuge", 20, -20)
+    text(c, "|cff8fd6ffVoid|rHub", "GameFontNormalHuge", 20, -20)
     text(c, ("You run %d of the %d Void addons for %s on this character."):format(have, all, GAME), "GameFontHighlight", 20, -56)
     text(c, "|cff8c8c9e(placeholder: the Start page that grabs attention is still to design)|r", "GameFontHighlightSmall", 20, -78)
     -- every addon as a tile: lit = you have it; click = its page
@@ -551,7 +553,7 @@ local function StartPage(c)
             t:SetSize(tw, th)
             t:SetPoint("TOPLEFT", x0 + (col % 4) * (tw + 8), y0 - math.floor(col / 4) * (th + 8))
             local lit = st == "on"
-            Backdrop(t, lit and { 0.05, 0.14, 0.18, 1 } or { 0.07, 0.07, 0.09, 1 }, lit and { A[1], A[2], A[3], 0.8 } or { 0.25, 0.27, 0.32, 1 })
+            Backdrop(t, lit and K.SEL or K.ROW, lit and { A[1], A[2], A[3], 0.8 } or K.EDGE)
             local ic = t:CreateTexture(nil, "ARTWORK")
             ic:SetSize(32, 32); ic:SetPoint("LEFT", 7, 0); ic:SetTexture(a.icon); ic:SetTexCoord(0.08, 0.92, 0.08, 0.92)
             ic:SetDesaturated(not lit); ic:SetAlpha(lit and 1 or 0.45)

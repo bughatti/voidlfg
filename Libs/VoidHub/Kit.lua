@@ -1,7 +1,8 @@
 ----------------------------------------------------------------------
 -- VoidHub kit: the ONE look every page in the hub is drawn with (the user, 2026-11-24: "i dont want to
 -- hodge podge it"). Pages never use Blizzard's panel templates; they build from these pieces:
---   Box (pixel border), Button, Tab, Check, Search, Bar, List (scrolling rows, mouse wheel + thumb), Text
+--   Box (the rounded Void panel), Button, GoldButton (the one main action), Tab, Check, Search, Bar, List (scrolling
+--   rows, mouse wheel + thumb), Text; colours from the K.* tokens (K.A icy, K.GOLD, K.PANEL, K.CARD, K.FIELD, K.SEL ...)
 ----------------------------------------------------------------------
 -- Shared (2026-11-25, the user: "voidhub is fine, just work it into how voidhub already is now"): every Void addon
 -- carries this folder as Libs\VoidHub (kept identical by tools/cmd/sync-libs, like VoidLib and VoidHubBundle).
@@ -14,7 +15,7 @@ if (select(4, GetBuildInfo()) or 0) >= 100000 then
     if _G.VoidHubWin then _G.VoidHubWin.skip = true end   -- this copy's other files skip too (Codex 11-25)
     return
 end
-local VERSION = 27   -- 27 (2026-12-27): VoidBags page gets Parts (Bags, Auction House, Professions, VoidCraft), its bag settings only while Bags runs (26 is taken by the held hub-groupings branch: it goes to 28 when merged); 25 (2026-12-26): the VoidMap entry says what's in it now (map, quest guide, GPS, dungeon guide); 24 (2026-12-21): one panel per section, lent to whichever window shows it (the VoidMap window shows the Quests, GPS and Dungeons pages too); 23 (2026-12-21): the Quests entry is part of VoidMap once VoidQuest is its 1.0 stub; Start and Legacy pages read the quest data of whichever copy runs; 22 (2026-12-21): VoidMap page gets Parts (World map, Dungeon guide, Quest guide, GPS); the GPS entry is part of VoidMap once VoidGPS is its 2.0 stub; GPS settings read VoidMapGPSDB; 21 (2026-12-21): the VoidBars entry says what's in it now; VoidFrames / VoidPlates / VoidSequencer / VoidGear no longer listed as missing once their stub is removed; 20 (2026-12-21): a short tail of a cut settings run joins the block before it, no repeated "(more)" header; 19 (2026-12-20): VoidGear tab folds into VoidBars once VoidGear is its 2.0 stub; 18 (2026-12-20): VoidSequencer tab folds into VoidBars once VoidSequencer is its 2.0 stub; 17 (2026-12-20): VoidPlates tab folds into VoidBars once VoidPlates is its 2.0 stub; 16 (2026-12-20): sliders get a number box, a bigger thumb, smooth drag; 15 (2026-12-20): VoidFrames tab folds into VoidBars once VoidFrames is its 2.0 stub; dropdown under a long label gets room, sliders easier to hit; 14 (2026-12-11): 14 (2026-12-11): VoidCraft page (Professions > Crafting: Trade chat adverts, My crafts); 13 (2026-12-11): Start page shows server time and local time under the XP bar, white; 12 (2026-12-05): calendar pages put events on their LOCAL date with "My time", Start page next event shows its time and skips ones already started (VoidCalendar 0.2.16); 11 (2026-12-03): Battlegrounds page: average reputation per win, loss and kill (VoidHonor 0.3.15); 10 (2026-12-03): VoidDungeon is part of VoidMap (hosted entries: addon = "VoidMap"; 9 copies shipped with and without it, so an old 9 loaded first could win); 9 (2026-12-02): "Share names of players in my battlegrounds" (VoidHonor 0.3.13); 8 (2026-12-02): "Share my battlegrounds on voidscout.io" in VoidHonor's settings (VoidHonor 0.3.12); 7 (2026-12-01): next-rank marker on the PvP rank page, new VoidLayer picture (6 shipped the marker in VoidHonor 0.3.9 without a bump, so an older 6 loaded first could win); 6 (2026-11-30): set bonuses in the Honor shop tips; 5: Honor shop "Upgrades for you" (VoidHonor 0.3.6); 4: pages redraw only for data they wait on; 3: Honor shop gold prices (VoidHonor 0.3.4); 2: the Legacy tab
+local VERSION = 30   -- 30 (2026-12-30): VoidHonor page gets Parts (PvP, Bounties), shows whenever VoidHonor is loaded, its PvP sections only while PvP runs, a Bounties-only Settings page; 29 (2026-12-30): VoidLayer page gets Parts (Layers, Gathering, Treasures; "WoW Forever only" on retail) and shows whenever VoidLayer is loaded; Gathering and Map radar are part of VoidLayer once VoidGather / VoidSweep are their 1.0 stubs (the held hub-groupings branch goes to 31 when merged); 28 (2026-12-28): the Void look in the kit itself (rounded navy boxes, icy rims, gold = your choice; the user: "I don't want things hodgepodged"), so every page has it (the held hub-groupings branch goes to 29 when merged); 27 (2026-12-27): VoidBags page gets Parts (Bags, Auction House, Professions, VoidCraft), its bag settings only while Bags runs (26 is taken by the held hub-groupings branch: it goes to 28 when merged); 25 (2026-12-26): the VoidMap entry says what's in it now (map, quest guide, GPS, dungeon guide); 24 (2026-12-21): one panel per section, lent to whichever window shows it (the VoidMap window shows the Quests, GPS and Dungeons pages too); 23 (2026-12-21): the Quests entry is part of VoidMap once VoidQuest is its 1.0 stub; Start and Legacy pages read the quest data of whichever copy runs; 22 (2026-12-21): VoidMap page gets Parts (World map, Dungeon guide, Quest guide, GPS); the GPS entry is part of VoidMap once VoidGPS is its 2.0 stub; GPS settings read VoidMapGPSDB; 21 (2026-12-21): the VoidBars entry says what's in it now; VoidFrames / VoidPlates / VoidSequencer / VoidGear no longer listed as missing once their stub is removed; 20 (2026-12-21): a short tail of a cut settings run joins the block before it, no repeated "(more)" header; 19 (2026-12-20): VoidGear tab folds into VoidBars once VoidGear is its 2.0 stub; 18 (2026-12-20): VoidSequencer tab folds into VoidBars once VoidSequencer is its 2.0 stub; 17 (2026-12-20): VoidPlates tab folds into VoidBars once VoidPlates is its 2.0 stub; 16 (2026-12-20): sliders get a number box, a bigger thumb, smooth drag; 15 (2026-12-20): VoidFrames tab folds into VoidBars once VoidFrames is its 2.0 stub; dropdown under a long label gets room, sliders easier to hit; 14 (2026-12-11): 14 (2026-12-11): VoidCraft page (Professions > Crafting: Trade chat adverts, My crafts); 13 (2026-12-11): Start page shows server time and local time under the XP bar, white; 12 (2026-12-05): calendar pages put events on their LOCAL date with "My time", Start page next event shows its time and skips ones already started (VoidCalendar 0.2.16); 11 (2026-12-03): Battlegrounds page: average reputation per win, loss and kill (VoidHonor 0.3.15); 10 (2026-12-03): VoidDungeon is part of VoidMap (hosted entries: addon = "VoidMap"; 9 copies shipped with and without it, so an old 9 loaded first could win); 9 (2026-12-02): "Share names of players in my battlegrounds" (VoidHonor 0.3.13); 8 (2026-12-02): "Share my battlegrounds on voidscout.io" in VoidHonor's settings (VoidHonor 0.3.12); 7 (2026-12-01): next-rank marker on the PvP rank page, new VoidLayer picture (6 shipped the marker in VoidHonor 0.3.9 without a bump, so an older 6 loaded first could win); 6 (2026-11-30): set bonuses in the Honor shop tips; 5: Honor shop "Upgrades for you" (VoidHonor 0.3.6); 4: pages redraw only for data they wait on; 3: Honor shop gold prices (VoidHonor 0.3.4); 2: the Legacy tab
 local cur = _G.VoidHubWin
 if cur and (cur.version or 0) >= VERSION then cur.skip = true return end
 _G.VoidHubWin = { version = VERSION, host = hostAddon, skip = false,
@@ -23,12 +24,28 @@ local ns = _G.VoidHubWin
 local K = {}
 ns.Kit = K
 
-K.A = { 0, 0.78, 1 }                         -- the Void cyan
-K.BG = { 0.04, 0.04, 0.07, 0.97 }            -- window
-K.PANEL = { 0.06, 0.06, 0.09, 1 }            -- page area
-K.ROW = { 0.08, 0.09, 0.12, 1 }              -- buttons, tabs
-K.EDGE = { 0.22, 0.24, 0.29, 1 }             -- quiet border
+local MEDIA = ns.path .. "Media\\"   -- the corner pieces this folder carries (VoidHub\\Media)
+-- The Void look (the user 12-25, made the kit's own 12-28: "I don't want things hodgepodged"): deep navy, rounded
+-- corners, a thin icy-blue rim, gold for yours / your action, green for done. One meaning per colour, and every page
+-- gets it from these tokens and K.Box, never its own numbers. Rounded corners come from corner pieces
+-- (Media\rcorner*.tga) so they stay round on a box of any size. Same panel as VoidStyle.lua's S.Panel.
+K.A = { 0.56, 0.84, 1 }                      -- icy blue: rims, accents, the open tab, "info"
+K.GOLD = { 0.94, 0.69, 0.25 }                -- yours, your action, your choice, money
+K.GREEN = { 0.45, 0.85, 0.45 }               -- done
+K.NAVY = { 0.035, 0.05, 0.09 }               -- the surface
+K.BG = { 0.035, 0.05, 0.09, 0.95 }           -- window
+K.PANEL = { 0.045, 0.065, 0.11, 1 }          -- page area, side lists
+K.CARD = { 0.055, 0.08, 0.135, 1 }           -- a box on a page
+K.ROW = { 0.06, 0.085, 0.14, 1 }             -- buttons, tabs
+K.FIELD = { 0.025, 0.035, 0.065, 1 }         -- inputs, tick boxes, slider tracks
+K.SEL = { 0.10, 0.20, 0.30, 1 }              -- the picked tab / segment
+K.EDGE = { 0.56, 0.84, 1, 0.28 }             -- quiet rim
+K.DIM = { 0.62, 0.72, 0.82 }                 -- details
 K.GREY = "|cff8c8c9e"
+K.ICE = "|cff8fd6ff"                         -- text: titles, headers, the Void name
+-- arrows in text: the game's own (WoW's fonts have no ▾ ▸, they drew as empty boxes; seen live 12-28)
+K.ARROW_DOWN = "|A:friendslist-categorybutton-arrow-down:12:12|a"
+K.ARROW_RIGHT = "|A:friendslist-categorybutton-arrow-right:12:12|a"
 local WHITE = "Interface\\Buttons\\WHITE8X8"
 
 function K.PX()
@@ -37,23 +54,160 @@ function K.PX()
     return 1
 end
 
--- a box with a 1-pixel border made of anchored textures (snapped to the pixel grid), recolorable
-function K.Box(f, bg, edge)
-    if not f._box then
-        local px = K.PX() * 1.01
-        local function tex(layer)
-            local t = f:CreateTexture(nil, layer, nil, -8)
-            t:SetTexture(WHITE)
-            if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(true) end
-            return t
+-- 1 px lines (memory feedback-pixel-perfect-borders): snapping on and a hair OVER one screen pixel (x1.01), set when
+-- made, again next frame (after the caller parents / scales it) and whenever the UI scale or the screen changes.
+local lines, fresh = setmetatable({}, { __mode = "k" }), {}
+local function fit(t, side)
+    local px = 1.01
+    if PixelUtil and PixelUtil.GetPixelToUIUnitFactor and t.GetEffectiveScale then
+        local es = t:GetEffectiveScale()
+        if es and es > 0 then
+            -- and never under one UI unit: the game's pixel size isn't one real pixel on every screen (12-28, the laptop:
+            -- these lines came out 0 px; see the rim edges below)
+            px = math.max(PixelUtil.GetPixelToUIUnitFactor() / es * 1.01, (UIParent and UIParent:GetEffectiveScale() or es) / es)
         end
-        local b = { bg = tex("BACKGROUND"), tex("BORDER"), tex("BORDER"), tex("BORDER"), tex("BORDER") }
-        b.bg:SetPoint("TOPLEFT", px, -px); b.bg:SetPoint("BOTTOMRIGHT", -px, px)
-        b[1]:SetPoint("TOPLEFT"); b[1]:SetPoint("BOTTOMRIGHT", f, "TOPRIGHT", 0, -px)
-        b[2]:SetPoint("TOPLEFT", f, "BOTTOMLEFT", 0, px); b[2]:SetPoint("BOTTOMRIGHT")
-        b[3]:SetPoint("TOPLEFT", 0, -px); b[3]:SetPoint("BOTTOMRIGHT", f, "BOTTOMLEFT", px, px)
-        b[4]:SetPoint("TOPLEFT", f, "TOPRIGHT", -px, -px); b[4]:SetPoint("BOTTOMRIGHT", 0, px)
-        f._box = b
+    end
+    if side == "w" then t:SetWidth(px) else t:SetHeight(px) end
+end
+function K.RefitLines() for t, side in pairs(lines) do fit(t, side) end; if K.RefitEdges then K.RefitEdges() end end
+function K.Hairline(t, side)
+    side = side == "w" and "w" or "h"
+    lines[t] = side
+    if t.SetSnapToPixelGrid then t:SetSnapToPixelGrid(true) end
+    fit(t, side)
+    fresh[#fresh + 1] = t
+    if #fresh == 1 and C_Timer and C_Timer.After then
+        C_Timer.After(0, function()
+            for i = 1, #fresh do local x = fresh[i]; if lines[x] then fit(x, lines[x]) end end
+            for i = #fresh, 1, -1 do fresh[i] = nil end
+        end)
+    end
+    return t
+end
+do
+    local ev = CreateFrame("Frame")
+    ev:RegisterEvent("UI_SCALE_CHANGED")
+    ev:RegisterEvent("DISPLAY_SIZE_CHANGED")
+    ev:SetScript("OnEvent", function() K.RefitLines() end)
+end
+
+-- A rim edge between two corners is a strip of the corner picture itself (its straight end, 8 of 64 texels deep), r deep,
+-- so it's the corners' own line drawn the corners' way: a picture scaled with the box. It can't vanish. The old edges were
+-- 1 px textures sized from the game's "one screen pixel", which isn't one real pixel on every screen (measured 12-28 on
+-- the laptop at Windows 150%: button tops and bottoms came out 0 or 2 px while the corners were always fine; the user:
+-- "stop band-aiding this ... figure out what the actual fix is").
+-- The line is the picture's 1/8 of the strip: as thick as the corners' (r / 8), but never under one UI unit nor under the
+-- game's own pixel size (a small box, r 5, made a 0.6 px line: the laptop's tick boxes lost a side, 12-28). Refit when a
+-- window changes scale (RefitEdges, called with the 1 px lines').
+local EDGE_A, EDGE_B = 61.5 / 64, 63.5 / 64
+local edges, edgeFresh = setmetatable({}, { __mode = "k" }), {}
+local function fitEdge(l)
+    local e = edges[l]
+    if not e then return end
+    local t = e.r / 8
+    local es = l.GetEffectiveScale and l:GetEffectiveScale()
+    if es and es > 0 then
+        local ui = UIParent and UIParent:GetEffectiveScale() or es
+        t = math.max(t, ui / es)
+        if PixelUtil and PixelUtil.GetPixelToUIUnitFactor then t = math.max(t, PixelUtil.GetPixelToUIUnitFactor() / es * 1.01) end
+    end
+    if e.h then l:SetHeight(t * 8) else l:SetWidth(t * 8) end
+end
+local function RefitEdges() for l in pairs(edges) do fitEdge(l) end end
+local function rimEdge(l, e, r)
+    l:SetTexture(MEDIA .. "rcornerline.tga")
+    l:SetPoint(e[1], e[2], e[3]); l:SetPoint(e[4], e[5], e[6])
+    local side = e[7]
+    if side == "top" or side == 1 then l:SetTexCoord(EDGE_A, EDGE_B, 0, 1)
+    elseif side == "bottom" or side == 2 then l:SetTexCoord(EDGE_A, EDGE_B, 1, 0)
+    elseif side == "left" or side == 3 then l:SetTexCoord(0, 1, EDGE_A, EDGE_B)
+    else l:SetTexCoord(1, 0, EDGE_A, EDGE_B) end
+    edges[l] = { r = r, h = side == "top" or side == "bottom" or side == 1 or side == 2 }
+    fitEdge(l)
+    edgeFresh[#edgeFresh + 1] = l   -- again next frame: after the caller has parented / scaled it
+    if #edgeFresh == 1 and C_Timer and C_Timer.After then
+        C_Timer.After(0, function()
+            for i = 1, #edgeFresh do fitEdge(edgeFresh[i]) end
+            for i = #edgeFresh, 1, -1 do edgeFresh[i] = nil end
+        end)
+    end
+end
+
+K.RefitEdges = RefitEdges
+-- a rounded panel on frame f: fill, a rim (the corner picture's line), (glow) the rim's glow fading inward; r = corner radius
+local CORNERS = { { "TOPLEFT", 0, 1, 0, 1 }, { "TOPRIGHT", 1, 0, 0, 1 }, { "BOTTOMLEFT", 0, 1, 1, 0 }, { "BOTTOMRIGHT", 1, 0, 1, 0 } }
+local function panel(f, r, glow)
+    local P = { fillC = {}, fillR = {}, rimC = {}, rimR = {}, glowC = {}, glowR = {} }
+    local function tex(layer, sub) return f:CreateTexture(nil, layer, nil, sub) end
+    for _, c in ipairs(CORNERS) do
+        local t = tex("BACKGROUND", -8)
+        t:SetTexture(MEDIA .. "rcorner.tga"); t:SetSize(r, r); t:SetPoint(c[1]); t:SetTexCoord(c[2], c[3], c[4], c[5])
+        P.fillC[#P.fillC + 1] = t
+        local l = tex("BORDER", -6)
+        l:SetTexture(MEDIA .. "rcornerline.tga"); l:SetSize(r, r); l:SetPoint(c[1]); l:SetTexCoord(c[2], c[3], c[4], c[5])
+        P.rimC[#P.rimC + 1] = l
+        if glow then
+            local g = tex("BORDER", -7)
+            g:SetTexture(MEDIA .. "rcornerglow.tga"); g:SetSize(r, r); g:SetPoint(c[1]); g:SetTexCoord(c[2], c[3], c[4], c[5])
+            g:SetBlendMode("ADD")
+            P.glowC[#P.glowC + 1] = g
+        end
+    end
+    local function band(p1, x1, y1, rel, p2, x2, y2)
+        local t = tex("BACKGROUND", -8)
+        t:SetPoint(p1, f, p1, x1, y1); t:SetPoint(p2, f, rel, x2, y2)
+        P.fillR[#P.fillR + 1] = t
+    end
+    band("TOPLEFT", r, 0, "TOPRIGHT", "BOTTOMRIGHT", -r, -r)
+    band("BOTTOMLEFT", r, 0, "BOTTOMRIGHT", "TOPRIGHT", -r, r)
+    local mid = tex("BACKGROUND", -8)
+    mid:SetPoint("TOPLEFT", 0, -r); mid:SetPoint("BOTTOMRIGHT", 0, r)
+    P.fillR[#P.fillR + 1] = mid
+    for _, e in ipairs({ { "TOPLEFT", r, 0, "TOPRIGHT", -r, 0, "top" }, { "BOTTOMLEFT", r, 0, "BOTTOMRIGHT", -r, 0, "bottom" },
+        { "TOPLEFT", 0, -r, "BOTTOMLEFT", 0, r, "left" }, { "TOPRIGHT", 0, -r, "BOTTOMRIGHT", 0, r, "right" } }) do
+        local l = tex("BORDER", -6)
+        rimEdge(l, e, r)
+        P.rimR[#P.rimR + 1] = l
+        if glow then
+            local g = tex("BORDER", -7)
+            g:SetPoint(e[1], e[2], e[3]); g:SetPoint(e[4], e[5], e[6])
+            if e[7] == "top" or e[7] == "bottom" then g:SetHeight(r) else g:SetWidth(r) end
+            g:SetBlendMode("ADD")
+            g.side = e[7]
+            P.glowR[#P.glowR + 1] = g
+        end
+    end
+    function P:SetFill(c, a)
+        for _, t in ipairs(self.fillC) do t:SetVertexColor(c[1], c[2], c[3], a) end
+        for _, t in ipairs(self.fillR) do t:SetColorTexture(c[1], c[2], c[3], a) end
+    end
+    function P:SetRim(c, a)
+        for _, t in ipairs(self.rimC) do t:SetVertexColor(c[1], c[2], c[3], a) end
+        for _, t in ipairs(self.rimR) do t:SetVertexColor(c[1], c[2], c[3], a) end
+    end
+    function P:SetGlow(c, a)
+        for _, t in ipairs(self.glowC) do t:SetVertexColor(c[1], c[2], c[3], a) end
+        local on, off = CreateColor(c[1], c[2], c[3], a), CreateColor(c[1], c[2], c[3], 0)
+        for _, t in ipairs(self.glowR) do
+            t:SetColorTexture(1, 1, 1, 1)
+            if t.side == "top" then t:SetGradient("VERTICAL", off, on)
+            elseif t.side == "bottom" then t:SetGradient("VERTICAL", on, off)
+            elseif t.side == "left" then t:SetGradient("HORIZONTAL", on, off)
+            else t:SetGradient("HORIZONTAL", off, on) end
+        end
+    end
+    return P
+end
+
+-- a box: the rounded Void panel, recolorable (bg = fill, edge = rim). r = corner radius (default 6, never more than
+-- half the box), glow = the rim's inward glow (windows). Made once per frame; later calls only recolor.
+function K.Box(f, bg, edge, r, glow)
+    if not f._box then
+        r = r or 6
+        local w, h = f:GetSize()
+        if w and h and w > 0 and h > 0 then r = math.max(2, math.min(r, math.floor(math.min(w, h) / 2))) end
+        f._box = panel(f, r, glow)
+        if glow then f._box:SetGlow(K.A, 0.22) end
     end
     K.Recolor(f, bg, edge)
     return f
@@ -62,8 +216,8 @@ end
 function K.Recolor(f, bg, edge)
     local b = f._box
     if not b then return end
-    if bg then b.bg:SetVertexColor(bg[1], bg[2], bg[3], bg[4] or 1) end
-    if edge then for i = 1, 4 do b[i]:SetVertexColor(edge[1], edge[2], edge[3], edge[4] or 1) end end
+    if bg then b:SetFill(bg, bg[4] or 1) end
+    if edge then b:SetRim(edge, edge[4] or 1) end
 end
 
 function K.Text(parent, font, str)
@@ -76,7 +230,7 @@ end
 function K.Button(parent, label, w, onClick)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(w or 90, 22)
-    K.Box(b, K.ROW, { K.A[1], K.A[2], K.A[3], 0.55 })
+    K.Box(b, K.ROW, { K.A[1], K.A[2], K.A[3], 0.55 }, 8)   -- a rounded pill
     b.text = K.Text(b, "GameFontHighlightSmall", label)
     b.text:SetPoint("CENTER")
     if onClick then b:SetScript("OnClick", onClick) end
@@ -86,11 +240,100 @@ function K.Button(parent, label, w, onClick)
     return b
 end
 
+-- the main action: a gold pill (gold = your action), dark words. One per screen at most; everything else is a K.Button.
+function K.GoldButton(parent, label, w, h, onClick)
+    local b = CreateFrame("Button", nil, parent)
+    b:SetSize(w or 120, h or 30)
+    K.Box(b, K.GOLD, K.GOLD, math.floor((h or 30) / 2.5))
+    b.text = K.Text(b, "GameFontNormal", label)
+    b.text:SetPoint("CENTER")
+    b.text:SetTextColor(0.1, 0.07, 0.02)
+    if onClick then b:SetScript("OnClick", onClick) end
+    b:SetScript("OnEnter", function(s) K.Recolor(s, { 1, 0.8, 0.4 }, { 1, 0.85, 0.5 }) end)
+    b:SetScript("OnLeave", function(s) K.Recolor(s, K.GOLD, K.GOLD) end)
+    function b:SetLabel(t) self.text:SetText(t) end
+    return b
+end
+
+-- a switch between a few views: one pill, the picked one lit (selection navy, bright words), the rest quiet (the map's
+-- Quests / Dungeons / Explore, the picked mockups 12-28). s = K.Segmented(parent, h); b = s:Add(label, tip, onClick[, order]);
+-- b:SetSelected(v); b:SetLabel(t). Segments sit by order (then as added); it grows as they come (anchor LEFT or RIGHT).
+function K.Segmented(parent, h)
+    h = h or 22
+    local s = CreateFrame("Frame", nil, parent)
+    s:SetSize(10, h)
+    K.Box(s, K.FIELD, { K.A[1], K.A[2], K.A[3], 0.45 }, math.floor(h / 2.6))
+    s.items = {}
+    function s:Fit()
+        table.sort(self.items, function(a, b) if a.order ~= b.order then return a.order < b.order end return a.seq < b.seq end)
+        local w, prev = 4, nil
+        for _, b in ipairs(self.items) do
+            if b:IsShown() then
+                b:ClearAllPoints()
+                b:SetPoint("LEFT", prev or self, prev and "RIGHT" or "LEFT", 2, 0)
+                w, prev = w + b:GetWidth() + 2, b
+            end
+        end
+        self:SetWidth(w)
+    end
+    function s:Add(label, tip, onClick, order)
+        local b = CreateFrame("Button", nil, self)
+        b.order, b.seq = order or 50, #self.items + 1
+        b:SetHeight(h - 4)
+        K.Box(b, { 0, 0, 0, 0 }, { 0, 0, 0, 0 }, math.floor((h - 4) / 2.6))
+        b.text = K.Text(b, "GameFontHighlightSmall", label)
+        b.text:SetPoint("CENTER")
+        b:SetWidth(b.text:GetStringWidth() + 22)
+        function b:SetSelected(v)
+            self.on = v and true or false
+            K.Recolor(self, v and K.SEL or { 0, 0, 0, 0 }, v and { K.A[1], K.A[2], K.A[3], 0.9 } or { 0, 0, 0, 0 })
+            self.text:SetTextColor(v and 0.9 or 0.62, v and 0.96 or 0.69, v and 1 or 0.77)
+        end
+        function b:SetLabel(t) self.text:SetText(t); self:SetWidth(self.text:GetStringWidth() + 22); s:Fit() end
+        if onClick then b:SetScript("OnClick", onClick) end
+        b:SetScript("OnEnter", function(me)
+            if not me.on then me.text:SetTextColor(0.85, 0.9, 0.95) end
+            if tip then
+                GameTooltip:SetOwner(me, "ANCHOR_BOTTOM")
+                GameTooltip:AddLine(tip[1])
+                if tip[2] then GameTooltip:AddLine(tip[2], 0.8, 0.8, 0.8, true) end
+                GameTooltip:Show()
+            end
+        end)
+        b:SetScript("OnLeave", function(me) me:SetSelected(me.on); GameTooltip:Hide() end)
+        b:SetSelected(false)
+        self.items[#self.items + 1] = b
+        self:Fit()
+        return b
+    end
+    return s
+end
+
+-- a small square button with a picture (Settings, Big): the kit's pill, the icon in the middle
+function K.IconButton(parent, texture, size, onClick, tip)
+    local b = K.Button(parent, "", size or 22, onClick)
+    b:SetHeight(size or 22)
+    b.icon = b:CreateTexture(nil, "OVERLAY")
+    b.icon:SetSize((size or 22) - 6, (size or 22) - 6); b.icon:SetPoint("CENTER")
+    b.icon:SetTexture(texture)
+    function b:SetIcon(t, l, r, top, bottom) self.icon:SetTexture(t); self.icon:SetTexCoord(l or 0, r or 1, top or 0, bottom or 1) end
+    if tip then
+        b:HookScript("OnEnter", function(me)
+            GameTooltip:SetOwner(me, "ANCHOR_BOTTOM")
+            GameTooltip:AddLine(tip[1])
+            if tip[2] then GameTooltip:AddLine(tip[2], 0.8, 0.8, 0.8, true) end
+            GameTooltip:Show()
+        end)
+        b:HookScript("OnLeave", function() GameTooltip:Hide() end)
+    end
+    return b
+end
+
 -- a tab: text (and an optional icon); selected = lit; note = small grey word after the text
 function K.Tab(parent, h)
     local t = CreateFrame("Button", nil, parent)
     t:SetHeight(h)
-    K.Box(t, K.ROW, K.EDGE)
+    K.Box(t, K.ROW, K.EDGE, 7)
     t.icon = t:CreateTexture(nil, "ARTWORK")
     t.icon:SetSize(h - 10, h - 10); t.icon:SetPoint("LEFT", 6, 0)
     t.icon:SetTexCoord(0.08, 0.92, 0.08, 0.92)
@@ -106,7 +349,7 @@ function K.Tab(parent, h)
         self.text:SetTextColor(dim and 0.55 or 1, dim and 0.55 or 1, dim and 0.6 or 1)
         self.note:SetText(note or "")
         self:SetWidth(math.max(64, (icon and (self:GetHeight() - 4) or 6) + self.text:GetStringWidth() + self.note:GetStringWidth() + 22))
-        if selected then K.Recolor(self, { 0.04, 0.18, 0.24, 1 }, { K.A[1], K.A[2], K.A[3], 1 })
+        if selected then K.Recolor(self, K.SEL, { K.A[1], K.A[2], K.A[3], 1 })
         else K.Recolor(self, K.ROW, K.EDGE) end
         self:Show()
     end
@@ -117,14 +360,18 @@ end
 function K.Check(parent, label, onClick)
     local c = CreateFrame("Button", nil, parent)
     c:SetSize(16, 16)
-    K.Box(c, { 0.03, 0.03, 0.05, 1 }, K.EDGE)
+    K.Box(c, K.FIELD, { K.A[1], K.A[2], K.A[3], 0.6 }, 5)
     c.tick = c:CreateTexture(nil, "ARTWORK")
     c.tick:SetTexture("Interface\\Buttons\\UI-CheckBox-Check"); c.tick:SetPoint("CENTER"); c.tick:SetSize(18, 18)
-    c.tick:SetVertexColor(K.A[1], K.A[2], K.A[3])
+    c.tick:SetVertexColor(0.1, 0.07, 0.02)   -- a dark tick on gold: gold = your choice
     c.label = K.Text(c, "GameFontHighlightSmall", label)
     c.label:SetPoint("LEFT", c, "RIGHT", 6, 0)
     c:SetHitRectInsets(0, -(c.label:GetStringWidth() + 8), 0, 0)
-    function c:SetChecked(v) self.checked = v and true or false; self.tick:SetShown(self.checked) end
+    function c:SetChecked(v)
+        self.checked = v and true or false
+        self.tick:SetShown(self.checked)
+        if self.checked then K.Recolor(self, K.GOLD, K.GOLD) else K.Recolor(self, K.FIELD, { K.A[1], K.A[2], K.A[3], 0.6 }) end
+    end
     function c:GetChecked() return self.checked end
     c:SetScript("OnClick", function(s) s:SetChecked(not s.checked); if onClick then onClick(s, s.checked) end end)
     c:SetChecked(false)
@@ -138,10 +385,11 @@ function K.Search(parent, w, hint, onChange)
     e:SetAutoFocus(false)
     e:SetFontObject("GameFontHighlightSmall")
     e:SetTextInsets(22, 20, 0, 0)
-    K.Box(e, { 0.03, 0.03, 0.05, 1 }, K.EDGE)
+    K.Box(e, K.FIELD, K.EDGE, 8)
     local mag = e:CreateTexture(nil, "ARTWORK")
     mag:SetTexture("Interface\\Common\\UI-Searchbox-Icon"); mag:SetSize(14, 14); mag:SetPoint("LEFT", 5, -1)
     mag:SetVertexColor(0.6, 0.6, 0.65)
+    e.mag = mag   -- a box that isn't a search can hide it
     e.hint = K.Text(e, "GameFontDisableSmall", hint)
     e.hint:SetPoint("LEFT", 22, 0)
     local x = CreateFrame("Button", nil, e)
@@ -171,7 +419,7 @@ function K.Bar(parent, w, h)
     bar:SetSize(w, h)
     bar:SetStatusBarTexture(WHITE)
     bar:SetStatusBarColor(K.A[1], K.A[2], K.A[3], 0.75)
-    K.Box(bar, { 0.10, 0.10, 0.13, 0.9 }, { K.A[1], K.A[2], K.A[3], 0.35 })
+    K.Box(bar, K.FIELD, { K.A[1], K.A[2], K.A[3], 0.35 }, 3)
     bar.text = K.Text(bar, "GameFontHighlightSmall"); bar.text:SetPoint("CENTER")
     function bar:Fill(done, total)
         self:SetMinMaxValues(0, math.max(1, total)); self:SetValue(done)
@@ -260,7 +508,7 @@ function K.Segments(parent, defs, w, onPick)
     end
     function S:Select(key)
         for k, b in pairs(self.buttons) do
-            if k == key then K.Recolor(b, { 0.04, 0.18, 0.24, 1 }, { K.A[1], K.A[2], K.A[3], 1 })
+            if k == key then K.Recolor(b, K.SEL, { K.A[1], K.A[2], K.A[3], 1 })
             else K.Recolor(b, K.ROW, { K.A[1], K.A[2], K.A[3], 0.55 }) end
             b:SetScript("OnLeave", function(s)
                 if s.key == key then K.Recolor(s, nil, { K.A[1], K.A[2], K.A[3], 1 })
@@ -285,17 +533,17 @@ function K.Slider(parent, w, label, minv, maxv, step, fmt, get, set)
     s.box:SetSize(46, 18); s.box:SetPoint("TOPRIGHT", 0, 0)
     s.box:SetAutoFocus(false); s.box:SetFontObject("GameFontHighlightSmall"); s.box:SetJustifyH("CENTER")
     s.box:SetTextInsets(3, 3, 0, 0); s.box:SetMaxLetters(8)
-    K.Box(s.box, { 0.03, 0.03, 0.05, 1 }, K.EDGE)
+    K.Box(s.box, K.FIELD, K.EDGE)
     s.label:SetPoint("RIGHT", s.box, "LEFT", -6, 0); s.label:SetJustifyH("LEFT"); s.label:SetWordWrap(false)
     s.track = CreateFrame("Button", nil, s)
     s.track:SetPoint("BOTTOMLEFT", 5, 4); s.track:SetPoint("BOTTOMRIGHT", -5, 4); s.track:SetHeight(6)
     s.track:SetHitRectInsets(-6, -6, -8, -8)   -- an easy target, both ends included
-    K.Box(s.track, { 0.03, 0.03, 0.05, 1 }, K.EDGE)
+    K.Box(s.track, K.FIELD, K.EDGE)
     s.fill = s.track:CreateTexture(nil, "ARTWORK"); s.fill:SetTexture(WHITE)
     s.fill:SetVertexColor(K.A[1], K.A[2], K.A[3], 0.55); s.fill:SetPoint("TOPLEFT", 1, -1); s.fill:SetPoint("BOTTOMLEFT", 1, 1)
     s.thumb = CreateFrame("Frame", nil, s.track)
     s.thumb:SetSize(10, 16)
-    K.Box(s.thumb, { 0.9, 0.9, 0.95, 1 }, { K.A[1], K.A[2], K.A[3], 1 })
+    K.Box(s.thumb, K.GOLD, K.GOLD)   -- the thumb is your setting: gold
     s.thumb:EnableMouse(false)   -- the track takes the clicks (its hit area covers the thumb)
     local function clamp(v)
         v = math.floor((v - minv) / step + 0.5) * step + minv
@@ -316,7 +564,7 @@ function K.Slider(parent, w, label, minv, maxv, step, fmt, get, set)
         local tw = self.track:GetWidth() or w
         self.fill:SetWidth(math.max(1, (tw - 2) * p))
         self.thumb:ClearAllPoints(); self.thumb:SetPoint("CENTER", self.track, "LEFT", tw * p, 0)
-        self.label:SetText(("%s: |cff55ff55%s|r"):format(label, fmt and fmt(v) or tostring(v)))
+        self.label:SetText(("%s: |cfff0b040%s|r"):format(label, fmt and fmt(v) or tostring(v)))
         if not self.box:HasFocus() then self.box:SetText(boxText(v)) end
     end
     function s:Sync() self:Show_(get() or minv) end
@@ -433,7 +681,7 @@ function K.SettingsPage(parent, blocks, colW)
         local col = 1
         for c = 2, ncols do if colY[c] > colY[col] then col = c end end
         local x, y = 16 + (col - 1) * (colW + 24), colY[col]
-        local hd = K.Text(page, "GameFontNormal", "|cff00c7ff" .. b.title .. "|r")
+        local hd = K.Text(page, "GameFontNormal", K.ICE .. b.title .. "|r")
         hd:SetPoint("TOPLEFT", x, y)
         local ln = page:CreateTexture(nil, "ARTWORK"); ln:SetTexture(WHITE)
         ln:SetVertexColor(K.A[1], K.A[2], K.A[3], 0.35); ln:SetPoint("TOPLEFT", hd, "BOTTOMLEFT", 0, -3); ln:SetSize(colW, 1)
@@ -465,7 +713,7 @@ function K.SettingsPage(parent, blocks, colW)
                 local e = CreateFrame("EditBox", nil, page)
                 e:SetSize(64, 20); e:SetPoint("LEFT", lbl, "RIGHT", 8, 0)
                 e:SetAutoFocus(false); e:SetNumeric(true); e:SetFontObject("GameFontHighlightSmall"); e:SetTextInsets(6, 6, 0, 0)
-                K.Box(e, { 0.03, 0.03, 0.05, 1 }, K.EDGE)
+                K.Box(e, K.FIELD, K.EDGE)
                 local get, set = it[3], it[4]
                 e:SetScript("OnEnterPressed", function(s) set(tonumber(s:GetText()) or 0); s:ClearFocus() end)
                 e:SetScript("OnEscapePressed", function(s) s:SetText(tostring(get() or 0)); s:ClearFocus() end)

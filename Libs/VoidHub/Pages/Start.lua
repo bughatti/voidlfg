@@ -17,7 +17,7 @@ local GREY = "|cff8c8c9e"
 local GREEN, YELLOW, RED = "|cff33ff66", "|cffffd200", "|cffff5555"
 -- stripe colours by kind of tile
 local KIND = {
-    world = { 0.00, 0.78, 1.00 },   -- layers, rares
+    world = { 0.56, 0.84, 1 },   -- layers, rares
     quest = { 1.00, 0.82, 0.00 },
     gold  = { 1.00, 0.65, 0.10 },
     prof  = { 0.40, 0.90, 0.40 },
@@ -833,7 +833,7 @@ end
 local function MakeTile(parent)
     local b = CreateFrame("Button", nil, parent)
     b:SetSize(TILE_W, TILE_H)
-    K.Box(b, { 0.045, 0.06, 0.08, 1 }, { 0.16, 0.19, 0.24, 1 })
+    K.Box(b, K.CARD, K.EDGE)
     b.stripe = b:CreateTexture(nil, "ARTWORK"); b.stripe:SetPoint("TOPLEFT", 1, -1); b.stripe:SetPoint("BOTTOMLEFT", 1, 1); b.stripe:SetWidth(3)
     -- a soft wash of the tile's colour from the left
     b.wash = b:CreateTexture(nil, "BACKGROUND", nil, 1); b.wash:SetPoint("TOPLEFT", 4, -1); b.wash:SetPoint("BOTTOMLEFT", 4, 1); b.wash:SetWidth(120)
@@ -855,7 +855,7 @@ local function MakeTile(parent)
         if s.Recolor then s:Recolor(nil, { c[1], c[2], c[3], 1 }) elseif K.Recolor then K.Recolor(s, nil, { c[1], c[2], c[3], 1 }) end
     end)
     b:SetScript("OnLeave", function(s)
-        if s.Recolor then s:Recolor(nil, { 0.16, 0.19, 0.24, 1 }) elseif K.Recolor then K.Recolor(s, nil, { 0.16, 0.19, 0.24, 1 }) end
+        if s.Recolor then s:Recolor(nil, K.EDGE) elseif K.Recolor then K.Recolor(s, nil, K.EDGE) end
     end)
     b:Hide()
     return b
@@ -868,13 +868,13 @@ local function Build(parent)
     local H = CreateFrame("Frame", nil, D)
     D.hero = H
     H:SetPoint("TOPLEFT", 16, -14); H:SetPoint("TOPRIGHT", -16, -14); H:SetHeight(HERO_H)
-    K.Box(H, { 0.03, 0.09, 0.13, 1 }, { 0.0, 0.55, 0.75, 0.9 })
+    K.Box(H, K.SEL, { K.A[1], K.A[2], K.A[3], 0.9 }, 10, true)
     -- a glow from the portrait side that fades out (no hard edge)
     H.band = H:CreateTexture(nil, "BACKGROUND", nil, 1); H.band:SetPoint("TOPLEFT", 1, -1); H.band:SetPoint("BOTTOMLEFT", 1, 1); H.band:SetWidth(520)
     H.band:SetTexture("Interface\\Buttons\\WHITE8X8")
     if not (H.band.SetGradient and CreateColor and pcall(H.band.SetGradient, H.band, "HORIZONTAL",
-            CreateColor(0, 0.78, 1, 0.16), CreateColor(0, 0.78, 1, 0))) then
-        H.band:SetColorTexture(0, 0.78, 1, 0.05)
+            CreateColor(0.56, 0.84, 1, 0.16), CreateColor(0.56, 0.84, 1, 0))) then
+        H.band:SetColorTexture(0.56, 0.84, 1, 0.05)
     end
     H.portrait = H:CreateTexture(nil, "ARTWORK"); H.portrait:SetSize(70, 70); H.portrait:SetPoint("LEFT", 12, 0)
     pcall(H.portrait.SetMask, H.portrait, "Interface\\CharacterFrame\\TempPortraitAlphaMask")
@@ -884,7 +884,7 @@ local function Build(parent)
     H.lvlBadge = CreateFrame("Frame", nil, H)
     H.lvlBadge:SetSize(30, 20); H.lvlBadge:SetPoint("CENTER", H.portrait, "BOTTOM", 0, 2)
     H.lvlBadge:SetFrameLevel((H:GetFrameLevel() or 1) + 5)
-    K.Box(H.lvlBadge, { 0.02, 0.03, 0.05, 1 }, { 1, 0.82, 0, 1 })
+    K.Box(H.lvlBadge, K.FIELD, K.GOLD)
     H.level = K.Text(H.lvlBadge, "GameFontNormal"); H.level:SetPoint("CENTER", 0, 0)
     H.name = K.Text(H, "GameFontNormalHuge"); H.name:SetPoint("TOPLEFT", H.portrait, "TOPRIGHT", 16, -4)
     H.where = K.Text(H, "GameFontHighlight"); H.where:SetPoint("LEFT", H.name, "RIGHT", 12, -2)
@@ -915,7 +915,7 @@ local function Build(parent)
     local M = CreateFrame("Button", nil, D)
     D.move = M
     M:SetPoint("TOPLEFT", H, "BOTTOMLEFT", 0, -8); M:SetPoint("TOPRIGHT", H, "BOTTOMRIGHT", 0, -8); M:SetHeight(MOVE_H)
-    K.Box(M, { 0.05, 0.07, 0.05, 1 }, { 0.25, 0.30, 0.25, 1 })
+    K.Box(M, K.CARD, K.EDGE)
     M.glow = M:CreateTexture(nil, "BACKGROUND", nil, 2); M.glow:SetPoint("TOPLEFT", 1, -1); M.glow:SetPoint("BOTTOMRIGHT", -1, 1)
     M.glow:SetTexture("Interface\\Buttons\\WHITE8X8"); M.glow:SetAlpha(0.10)
     local mg = M.glow:CreateAnimationGroup(); mg:SetLooping("BOUNCE")
