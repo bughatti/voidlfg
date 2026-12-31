@@ -1,5 +1,10 @@
 # VoidLFG Changelog
 
+## 1.0.0 — 2026-12-31
+
+- **VoidLFG is now part of VoidScout** (its Looking for group part). Updating installs VoidScout; your data moves over by itself the first time it loads.
+- This version is a small stub: it runs nothing and only keeps your data until VoidScout has taken it over. Keep it until each character that used VoidLFG has logged in once, then you can remove it.
+
 ## 0.6.3 — 2026-12-30
 
 - Thin borders and rounded edges no longer get cut off or vanish at some screen sizes, and every Void window has the same rounded Void look.
